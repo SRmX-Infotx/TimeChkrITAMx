@@ -343,8 +343,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.15.0";
+const APP_VERSION = "1.15.1";
 const RELEASE_NOTES = {
+  "1.15.1": {date:"2026-12-15", es:"PDF: las etiquetas y valores del encabezado ya no se enciman ni salen del margen; los títulos de las columnas no se cortan y los totales se alinean con su columna.",
+            en:"PDF: header labels and values no longer overlap or run past the margin; column titles don’t break and totals line up with their column."},
   "1.15.0": {date:"2026-12-15", es:"Seguridad para evitar que alguien cheque por otro: Face ID / huella al checar y corregir; nombre e ID bloqueados desde la primera checada (se desbloquean con código de administrador); ID del dispositivo en cada registro y en el PDF; no se pueden abrir respaldos de otro empleado.",
             en:"Security against clocking for someone else: Face ID / fingerprint to clock and correct; name and ID locked from the first check (unlock with administrator code); device ID on every record and in the PDF; another employee’s backup can’t be opened."},
   "1.14.0": {date:"2026-12-15", es:"La app reconoce el tipo de dispositivo (iPhone/iPad, Android o computadora) y muestra en cada uno los pasos correctos para instalarla, agregar y quitar los recordatorios del calendario. Ajustes → Versión muestra el dispositivo detectado.",
@@ -1040,15 +1042,25 @@ async function exportPdf(){
   const L = en ? ["Name:","User ID:","Approver:"] : ["Nombre:","ID de usuario:","Aprobador:"];
   const Rr = en ? ["Report:","Period:","Work week:"] : ["Reporte:","Periodo:","Semana laboral:"];
   const left  = [S.settings.name, S.settings.userId, S.settings.approver||""];
-  const right = [repNo, `${R.cw.replace(/-\d+$/,"")} · ${dmyDot(R.from)} – ${dmyDot(R.to)}`, `${CFG.weeklyHours} h`];
+  const right = [repNo, `${R.cw.replace(/-\d+$/,"")} · ${dmyDot(R.from).slice(0,6)} – ${dmyDot(R.to)}`, `${CFG.weeklyHours} h`];
+  // Posiciones calculadas según el ancho real de las etiquetas, para que nada se encime
+  doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+  const lw = Math.max(...L.map(x => doc.getTextWidth(x))), rw = Math.max(...Rr.map(x => doc.getTextWidth(x)));
+  const colGap = 8, half = (R_ - M - colGap) / 2;
+  const lx0 = M, lv = M + lw + 3, lEnd = M + half;               // columna izquierda
+  const rx0 = M + half + colGap, rv = rx0 + rw + 3, rEnd = R_;   // columna derecha
+  // Escribe un valor reduciendo la letra si no cabe en su línea
+  const fit = (txt, x, y, maxW) => { let fs = 11; doc.setFont("helvetica","normal");
+    do { doc.setFontSize(fs); if (doc.getTextWidth(txt) <= maxW) break; fs -= 0.5; } while (fs > 7);
+    doc.text(txt, x, y); };
   let y = 46;
   doc.setLineWidth(0.3);
   for (let i=0;i<3;i++){
     doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
-    doc.text(L[i], M, y); doc.text(Rr[i], 118, y);
-    doc.setFont("helvetica","normal"); doc.setFontSize(11);
-    doc.text(String(left[i]||""), 38, y-0.4); doc.text(String(right[i]||""), 140, y-0.4);
-    doc.line(38, y+2, 110, y+2); doc.line(140, y+2, R_, y+2);
+    doc.text(L[i], lx0, y); doc.text(Rr[i], rx0, y);
+    fit(String(left[i]||""), lv, y-0.4, lEnd - lv - 1);
+    fit(String(right[i]||""), rv, y-0.4, rEnd - rv - 1);
+    doc.line(lv, y+2, lEnd, y+2); doc.line(rv, y+2, rEnd, y+2);
     y += 10;
   }
 
@@ -1059,14 +1071,17 @@ async function exportPdf(){
     return [pad(i+1), ymd(s), t("wd")[s.getDay()], r.activity + (r.manual?" *":""),
       [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
       fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), r.notes||""]; });
+  const colX = {};                                     // posición real de cada columna (para alinear totales)
   doc.autoTable({ startY: y+2, head, body, theme:"plain", margin:{left:M, right:M},
     styles:{font:"helvetica", fontSize:8.5, cellPadding:{top:1.6,bottom:1.6,left:1.2,right:1.2}, textColor:[17,17,17], valign:"top"},
-    headStyles:{fontStyle:"bold", fontSize:9},
-    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:19}, 2:{cellWidth:10}, 3:{cellWidth:22}, 4:{cellWidth:28},
-                  5:{cellWidth:12}, 6:{cellWidth:12}, 7:{cellWidth:14, halign:"right"}, 8:{cellWidth:15, halign:"right"},
-                  9:{cellWidth:13, halign:"right", fontStyle:"bold"}, 10:{}},
-    didDrawCell: d => { if (d.section==="head" && d.column.index===0){ doc.setLineWidth(0.4);
-      doc.line(M, d.cell.y+d.cell.height, R_, d.cell.y+d.cell.height); } } });
+    headStyles:{fontStyle:"bold", fontSize:8.5, overflow:"visible"},
+    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:18.5}, 2:{cellWidth:9}, 3:{cellWidth:26}, 4:{cellWidth:24},
+                  5:{cellWidth:14.5}, 6:{cellWidth:13}, 7:{cellWidth:14.5, halign:"right"}, 8:{cellWidth:17.5, halign:"right"},
+                  9:{cellWidth:12.5, halign:"right", fontStyle:"bold"}, 10:{}},
+    didParseCell: d => { if (d.section==="head" && [7,8,9].includes(d.column.index)) d.cell.styles.halign = "right"; },
+    didDrawCell: d => {
+      if (d.section==="head"){ colX[d.column.index] = {x:d.cell.x, w:d.cell.width};
+        if (d.column.index===0){ doc.setLineWidth(0.4); doc.line(M, d.cell.y+d.cell.height, R_, d.cell.y+d.cell.height); } } } });
   y = doc.lastAutoTable.finalY + 1;
   if (y > H - 60){ doc.addPage(); y = 20; }
 
@@ -1074,12 +1089,12 @@ async function exportPdf(){
   doc.setLineWidth(0.5); doc.line(M, y, R_, y);
   y += 6;
   doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
-  doc.text(en?"TOTAL":"TOTAL", M+38, y);
+  doc.text("TOTAL", colX[3] ? colX[3].x + 1.2 : M+38, y);
   const mealTot = R.recs.reduce((a,r)=>a+breakParts(r).meal,0), restTot = R.recs.reduce((a,r)=>a+breakParts(r).rest,0);
-  const hx = M + 7+19+10+22+28+12+12;                 // inicio columna Comida
-  doc.text(fmtDur(mealTot), hx+14-1.2, y, {align:"right"});
-  doc.text(fmtDur(restTot), hx+14+15-1.2, y, {align:"right"});
-  doc.text(fmtDur(R.total), hx+14+15+13-1.2, y, {align:"right"});
+  const rx = i => colX[i].x + colX[i].w - 1.2;        // borde derecho de la columna i
+  doc.text(fmtDur(mealTot), rx(7), y, {align:"right"});
+  doc.text(fmtDur(restTot), rx(8), y, {align:"right"});
+  doc.text(fmtDur(R.total), rx(9), y, {align:"right"});
   y += 9;
   doc.setFontSize(12.5);
   doc.text(`${en?"Total hours":"Horas totales"}: ${fmtDur(R.total)} h (${hoursDec(R.total)})`, W/2, y, {align:"center"});
