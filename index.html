@@ -94,6 +94,11 @@ nav button.on{color:var(--accent);font-weight:600}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days label{margin:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--text);cursor:pointer}
 .days input{display:none}.days label.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+details.rel{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.rel summary{cursor:pointer;color:var(--accent);font-size:15px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px;min-height:32px}
+details.rel summary::-webkit-details-marker{display:none}
+details.rel summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.rel[open] summary::before{transform:rotate(45deg)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -207,7 +212,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <h2 data-i="version">Versión</h2>
       <div class="kv"><span data-i="installed">Instalada</span><b id="vNow"></b></div>
       <div class="btns"><button id="updBtn" data-i="checkUpd">Buscar actualizaciones</button></div>
-      <div id="relNotes" class="note"></div>
+      <details class="rel">
+        <summary data-i="relTitle">Notas de versión</summary>
+        <div id="relNotes" class="note"></div>
+      </details>
     </div>
     <div class="card">
       <h2 data-i="danger">Zona de riesgo</h2>
@@ -267,8 +275,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.7.2";
+const APP_VERSION = "1.7.3";
 const RELEASE_NOTES = {
+  "1.7.3": {date:"2026-12-15", es:"Las notas de versión en Ajustes quedan colapsadas; se abren al tocar “Notas de versión”.",
+            en:"Release notes in Settings are collapsed; tap “Release notes” to open them."},
   "1.7.2": {date:"2026-12-15", es:"Corrección de diseño en iPad/iPhone: los campos de hora, fecha, listas y color quedan alineados y dentro del margen.",
             en:"Layout fix on iPad/iPhone: time, date, select and color fields are aligned and stay within the margins."},
   "1.7.1": {date:"2026-12-15", es:"Corrección: el aviso “Aún no has checado tu entrada de hoy” ahora desaparece en cuanto se checa la entrada.",
@@ -330,7 +340,7 @@ const T = {
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
   sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+  weekShort:"sem",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
  en:{appName:"Time Clock",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
   period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
@@ -358,7 +368,7 @@ const T = {
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
   sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -964,7 +974,7 @@ function renderFooter(){
   const u = S.updated ? new Date(S.updated) : null;
   $("foot").textContent = `Checador v${APP_VERSION}` + (u ? ` · ${t("lastUpd")}: ${fmtDate(u)} ${fmtTime(u)}` : "");
   $("vNow").textContent = APP_VERSION;
-  $("relNotes").innerHTML = Object.entries(RELEASE_NOTES).reverse()
+  $("relNotes").innerHTML = Object.entries(RELEASE_NOTES).sort((x,y)=>cmpVer(y[0],x[0]))   // la más reciente primero
     .map(([v,n]) => `<p><b>v${v}</b> (${n.date}) — ${esc(n[S.settings.lang]||n.es)}</p>`).join("");
 }
 function renderClients(){
