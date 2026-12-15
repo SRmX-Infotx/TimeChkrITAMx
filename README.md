@@ -4,7 +4,11 @@ App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la 
 
 ## Archivos
 - `index.html` — la app completa.
-- `config.js` — horas de trabajo a la semana (`weeklyHours`); es lo único que configura el dueño del repo.
+- `config.js` — lo que configura el dueño del repo:
+  - `weeklyHours`: horas de trabajo a la semana.
+  - `adminCodeHash`: huella SHA-256 del código de administrador (desbloquea nombre e ID). Para cambiar el código abre `hash.html` en el sitio, escribe el código nuevo y pega el resultado aquí.
+  - `requireBiometric`: `true` para exigir Face ID / huella al checar.
+- `hash.html` — generador de la huella del código de administrador.
 - `version.json` — versión publicada; el botón "Buscar actualizaciones" la compara con la instalada.
 - `logo.png` — (opcional) logo para la esquina del PDF.
 

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timesheet · código de administrador</title>
+<style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#111}
+input,button{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #ccc;width:100%;box-sizing:border-box;margin-top:8px}
+button{background:#0f766e;color:#fff;border:0;font-weight:600}code{display:block;word-break:break-all;background:#f3f4f6;padding:12px;border-radius:10px;margin-top:12px}</style></head>
+<body>
+<h2>Código de administrador</h2>
+<p>Escribe el código nuevo. Copia el resultado y pégalo en <b>config.js</b> como <b>adminCodeHash</b>. El código no se envía a ningún lado.</p>
+<input id="c" type="password" autocomplete="new-password" placeholder="Código nuevo">
+<button id="b">Generar</button>
+<code id="o">—</code>
+<script>
+document.getElementById("b").onclick = async () => {
+  const v = document.getElementById("c").value; if (!v) return;
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  document.getElementById("o").textContent = [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");
+};
+</script>
+</body></html>
