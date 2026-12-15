@@ -171,11 +171,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
     </div>
 
     <div class="card">
-      <h2 data-i="todayTitle">Hoy</h2>
+      <h2 data-i="todayTitle">Resumen</h2>
       <div class="today">
-        <div><b id="tToday">0:00</b><span data-i="worked">Trabajado</span></div>
+        <div><b id="tToday">0:00</b><span data-i="worked">Hoy</span></div>
         <div><b id="tWeek">0:00</b><span data-i="thisWeek">Esta semana</span></div>
-        <div><b id="tOver">0:00</b><span data-i="overtime">Extra semana</span></div>
+        <div><b id="tOver">0:00</b><span data-i="overtime">Tiempo extra</span></div>
       </div>
     </div>
     <datalist id="clientList"></datalist>
@@ -192,16 +192,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
   <!-- ============ PESTAÑA: REPORTE ============ -->
   <section class="tab" id="tab-report">
     <div class="card">
-      <h2 data-i="period">Calendar week</h2>
+      <h2 data-i="period">Semana (CW)</h2>
       <select id="rWeek"></select>
       <p class="note" id="rRange"></p>
     </div>
     <div class="card">
-      <h2 data-i="summary">Resumen</h2>
+      <h2 data-i="summary">Resumen de la semana</h2>
       <div id="rSummary"></div>
       <div class="btns">
         <button class="pri" id="pdfBtn" data-i="exportPdf">Exportar PDF</button>
-        <button id="csvBtn" data-i="exportCsv">Exportar CSV</button>
+        <button id="csvBtn" data-i="exportCsv">Exportar a Excel (CSV)</button>
       </div>
     </div>
   </section>
@@ -249,8 +249,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <p class="note" style="margin-top:0" data-i="backupNote">Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.</p>
       <div id="protectInfo"></div>
       <div class="btns">
-        <button class="pri" id="exportJsonBtn" data-i="saveFile">Guardar archivo</button>
-        <button id="importJsonBtn" data-i="openFile">Abrir archivo</button>
+        <button class="pri" id="exportJsonBtn" data-i="saveFile">Guardar respaldo</button>
+        <button id="importJsonBtn" data-i="openFile">Abrir respaldo</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -318,8 +318,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.12.0";
 const RELEASE_NOTES = {
+  "1.12.0": {date:"2026-12-15", es:"Etiquetas más claras: “Semana (CW)”, “Resumen de la semana”, “Tiempo extra”, “Guardar / Abrir respaldo” y “Exportar a Excel (CSV)”. Los PDF y CSV se llaman “Timesheet …” en ambos idiomas.",
+            en:"Clearer labels: “Week summary”, “Overtime”, “Save / Open backup” and “Export to Excel (CSV)”. PDF and CSV files are named “Timesheet …” in both languages."},
+  "1.11.1": {date:"2026-12-15", es:"En la pestaña Tiempo, la tarjeta “Hoy” ahora se llama “Resumen”.",
+            en:"On the Time tab, the “Today” card is now called “Summary”."},
   "1.11.0": {date:"2026-12-15", es:"Comida y descansos por separado: botones “Comida” y “Descanso” durante el turno, campos separados al editar, y columnas Comida / Descanso en el PDF y el CSV. No cuentan como tiempo trabajado. La pestaña “Checar” ahora se llama “Tiempo”.",
             en:"Lunch and breaks tracked separately: “Lunch” and “Break” buttons during the shift, separate fields when editing, and Lunch / Break columns in the PDF and CSV. They don’t count as worked time. The “Clock” tab is now called “Time”."},
   "1.10.0": {date:"2026-12-15", es:"Modo oscuro: en Ajustes → Tema se elige Automático (como el dispositivo), Claro u Oscuro.",
@@ -367,22 +371,22 @@ const CFG = {
 /* ---------------- Textos (ES / EN) ---------------- */
 const T = {
  es:{appName:"Timesheet",activity:"Actividad",client:"Cliente / Sitio",ref:"Orden / Proyecto (opcional)",editActive:"Editar",
-  todayTitle:"Hoy",worked:"Trabajado",thisWeek:"Esta semana",overtime:"Extra semana",addManual:"+ Registro manual",
-  period:"Calendar week",pThisWeek:"Esta semana",pLastWeek:"Semana pasada",pThisMonth:"Este mes",pLastMonth:"Mes pasado",pCustom:"Personalizado",
-  from:"Desde",to:"Hasta",summary:"Resumen",exportPdf:"Exportar PDF",exportCsv:"Exportar CSV",employee:"Empleado",name:"Nombre",
+  todayTitle:"Resumen",worked:"Hoy",thisWeek:"Esta semana",overtime:"Tiempo extra",addManual:"+ Registro manual",
+  period:"Semana (CW)",
+  summary:"Resumen de la semana",exportPdf:"Exportar PDF",exportCsv:"Exportar a Excel (CSV)",employee:"Empleado",name:"Nombre",
   userId:"ID de usuario",language:"Idioma",useGeo:"Guardar ubicación al checar",
   geoNote:"La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.",color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
-  saveFile:"Guardar archivo",openFile:"Abrir archivo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
+  saveFile:"Guardar respaldo",openFile:"Abrir respaldo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
   nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
-  date:"Fecha",breakMin:"Pausa (min)",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",delete:"Eliminar registro",
+  date:"Fecha",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",delete:"Eliminar registro",
   shareSave:"Guardar / Compartir",close:"Cerrar",
-  off:"Fuera de turno",working:"Trabajando",paused:"En pausa",checkIn:"Checar entrada",checkOut:"Checar salida",
-  pause:"Pausa",resume:"Reanudar",since:"Desde las",lastOut:"Última salida",
+  off:"Fuera de turno",working:"Trabajando",checkIn:"Checar entrada",checkOut:"Checar salida",
+  since:"Desde las",lastOut:"Última salida",
   longWarn:"Llevas más de 14 h en turno. ¿Olvidaste checar salida? Usa “Editar” para corregir la hora.",
   editTitle:"Editar registro",manualTitle:"Registro manual",activeTitle:"Turno en curso",
   noRecords:"Aún no hay registros. Checa tu entrada en la pestaña Tiempo.",week:"Semana del",
-  days:"Días trabajados",totalHours:"Horas totales",standard:"Jornada estándar",extra:"Tiempo extra",records:"Registros",
+  days:"Días trabajados",totalHours:"Horas totales",extra:"Tiempo extra",records:"Registros",
   needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",saved:"Guardado",deleted:"Registro eliminado",
   confirmDel:"¿Eliminar este registro?",confirmDel2:"Esta acción no se puede deshacer. ¿Confirmas?",
   
@@ -391,26 +395,26 @@ const T = {
   upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
   locating:"Obteniendo ubicación…",locIn:"Ubicación entrada",locOut:"Ubicación salida",map:"ver mapa",manual:"manual",
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
-  pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
-  sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",breaksTooLong:"La comida y los descansos no pueden durar más que el turno.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+  pdfPeriod:"Periodo",pdfHours:"Horas",
+  lastUpd:"Última actualización",
+  weekShort:"sem",breaksTooLong:"La comida y los descansos no pueden durar más que el turno.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Timesheet"},
  en:{appName:"Timesheet",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
-  todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
-  period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
-  from:"From",to:"To",summary:"Summary",exportPdf:"Export PDF",exportCsv:"Export CSV",employee:"Employee",name:"Name",
+  todayTitle:"Summary",worked:"Today",thisWeek:"This week",overtime:"Overtime",addManual:"+ Manual record",
+  period:"Calendar week",
+  summary:"Week summary",exportPdf:"Export PDF",exportCsv:"Export to Excel (CSV)",employee:"Employee",name:"Name",
   userId:"User ID",language:"Language",useGeo:"Save location when clocking",
   geoNote:"Location is only stored on this device and shown in the report for reference.",color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
-  saveFile:"Save file",openFile:"Open file",version:"Version",installed:"Installed",checkUpd:"Check for updates",
+  saveFile:"Save backup",openFile:"Open backup",version:"Version",installed:"Installed",checkUpd:"Check for updates",
   nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",
-  date:"Date",breakMin:"Break (min)",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",delete:"Delete record",
+  date:"Date",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",delete:"Delete record",
   shareSave:"Save / Share",close:"Close",
-  off:"Off shift",working:"Working",paused:"On break",checkIn:"Clock in",checkOut:"Clock out",
-  pause:"Break",resume:"Resume",since:"Since",lastOut:"Last clock-out",
+  off:"Off shift",working:"Working",checkIn:"Clock in",checkOut:"Clock out",
+  since:"Since",lastOut:"Last clock-out",
   longWarn:"You've been on shift for more than 14 h. Forgot to clock out? Use “Edit” to fix the time.",
   editTitle:"Edit record",manualTitle:"Manual record",activeTitle:"Current shift",
   noRecords:"No records yet. Clock in on the Time tab.",week:"Week of",
-  days:"Days worked",totalHours:"Total hours",standard:"Standard hours",extra:"Overtime",records:"Records",
+  days:"Days worked",totalHours:"Total hours",extra:"Overtime",records:"Records",
   needSettings:"First enter your name and user ID in Settings.",saved:"Saved",deleted:"Record deleted",
   confirmDel:"Delete this record?",confirmDel2:"This cannot be undone. Confirm?",
   
@@ -419,9 +423,9 @@ const T = {
   upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
   locating:"Getting location…",locIn:"Clock-in location",locOut:"Clock-out location",map:"view map",manual:"manual",
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
-  pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
-  sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",breaksTooLong:"Lunch and breaks can’t be longer than the shift.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  pdfPeriod:"Period",pdfHours:"Hours",
+  lastUpd:"Last updated",
+  weekShort:"wk",breaksTooLong:"Lunch and breaks can’t be longer than the shift.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
