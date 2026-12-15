@@ -34,6 +34,7 @@ input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;b
 textarea{min-height:64px;resize:vertical}
 /* iPhone/iPad: los campos de fecha/hora traen ancho mínimo y texto centrado propios de Safari */
 input,select,textarea{min-width:0;max-width:100%;display:block;margin:0}
+[hidden]{display:none!important}
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left;line-height:1.3}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 select{-webkit-appearance:none;appearance:none;min-height:46px;padding-right:36px;
@@ -99,6 +100,8 @@ details.rel summary{cursor:pointer;color:var(--accent);font-size:15px;font-weigh
 details.rel summary::-webkit-details-marker{display:none}
 details.rel summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 details.rel[open] summary::before{transform:rotate(45deg)}
+.logobox{height:90px;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--muted);font-size:14px;padding:10px}
+.logobox img{max-height:100%;max-width:100%;object-fit:contain}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -190,6 +193,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <label data-i="color">Color de la app</label><input type="color" id="sColor">
     </div>
     <div class="card">
+      <h2 data-i="logoTitle">Logo del PDF</h2>
+      <div class="logobox" id="logoPrev"></div>
+      <div class="btns">
+        <button class="pri" id="logoPick" data-i="logoChoose" style="flex:1">Elegir imagen</button>
+        <button id="logoDel" data-i="logoRemove" style="flex:1">Quitar logo</button>
+        <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <p class="note" data-i="logoNote">Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.</p>
+    </div>
+    <div class="card">
       <h2 data-i="remTitle">Recordatorios para checar</h2>
       <p class="note" style="margin-top:0" id="remSched"></p>
       <label data-i="remDays">Días</label>
@@ -271,8 +284,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.7.4";
+const APP_VERSION = "1.8.0";
 const RELEASE_NOTES = {
+  "1.8.0": {date:"2026-12-15", es:"Nuevo en Ajustes: Logo del PDF. Se elige una imagen (PNG/JPG) que aparece en el encabezado del PDF; si no hay, se usa logo.png del repositorio.",
+            en:"New in Settings: PDF logo. Choose an image (PNG/JPG) shown in the PDF header; if none is set, the repository logo.png is used. Fix: hidden file pickers no longer show on screen."},
   "1.7.4": {date:"2026-12-15", es:"Se quitó la “Zona de riesgo”: ya no existe la opción de borrar todos los registros.",
             en:"The “Danger zone” was removed: there is no longer an option to delete all records."},
   "1.7.3": {date:"2026-12-15", es:"Las notas de versión en Ajustes quedan colapsadas; se abren al tocar “Notas de versión”.",
@@ -338,7 +353,7 @@ const T = {
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
   sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+  weekShort:"sem",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
  en:{appName:"Time Clock",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
   period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
@@ -366,7 +381,7 @@ const T = {
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
   sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -744,6 +759,11 @@ function renderReport(){
 const reportName = R => `${t("fileName")} ${reportNumber(R)}`;
 
 async function loadLogo(){
+  const own = S.settings.logo;
+  if (own){
+    try{ const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=own; });
+      return {url:own, w:img.width, h:img.height}; }catch(e){}
+  }
   try{
     const r = await fetch(CFG.logo, {cache:"no-store"}); if (!r.ok) return null;
     const b = await r.blob();
@@ -919,6 +939,7 @@ function importJson(file){
       if (!S.active && d.active) S.active = d.active;           // continuar turno abierto en este dispositivo
       if (!S.settings.name) S.settings.name = d.settings?.name||"";
       if (!S.settings.userId) S.settings.userId = d.settings?.userId||"";
+      if (!S.settings.logo && d.settings?.logo) S.settings.logo = d.settings.logo;
       save(); renderAll(); toast(t("imported") + n);
     }catch(e){ alert(t("importBad")); }
   };
@@ -940,7 +961,32 @@ async function checkUpdates(){
 }
 
 /* ---------------- Ajustes ---------------- */
+/* Logo del PDF elegido en Ajustes: se reduce a máx. 600 px y se guarda en el dispositivo
+   (también viaja en el archivo de respaldo). Si no hay, se usa logo.png del repositorio. */
+function renderLogo(){
+  $("logoPrev").innerHTML = S.settings.logo ? `<img src="${S.settings.logo}" alt="Logo">` : esc(t("logoNone"));
+  $("logoDel").disabled = !S.settings.logo;
+}
+function pickLogo(file){
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 600/img.width, 300/img.height);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      S.settings.logo = c.toDataURL("image/png");
+      save(); renderLogo(); toast(t("saved"));
+    };
+    img.onerror = () => alert(t("logoBad"));
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
 function bindSettings(){
+  renderLogo();
   const s = S.settings;
   $("sName").value = s.name; $("sUser").value = s.userId; $("sLang").value = s.lang;
   $("sGeo").checked = !!s.geo; $("sColor").value = s.color || "#0f766e";
@@ -1011,6 +1057,9 @@ $("exportJsonBtn").onclick = exportJson;
 $("importJsonBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value=""; };
 $("updBtn").onclick = checkUpdates;
+$("logoPick").onclick = () => $("logoFile").click();
+$("logoFile").onchange = e => { pickLogo(e.target.files[0]); e.target.value = ""; };
+$("logoDel").onclick = () => { if (confirm(t("logoConfirm"))){ delete S.settings.logo; save(); renderLogo(); } };
 $("remCalBtn").onclick = addRemindersToCalendar;
 
 setInterval(tick, 1000);
