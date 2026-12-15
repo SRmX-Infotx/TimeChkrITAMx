@@ -6,8 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Timesheet">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151b23" media="(prefers-color-scheme: dark)">
 <title>Timesheet</title>
+<script>try{var _s=JSON.parse(localStorage.getItem("checador.v1"));document.documentElement.dataset.theme=(_s&&_s.settings&&_s.settings.theme)||"auto"}catch(e){document.documentElement.dataset.theme="auto"}</script>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -16,7 +18,30 @@
 :root{
   --accent:#0f766e; --bg:#f4f5f7; --card:#fff; --text:#111827; --muted:#6b7280;
   --line:#e5e7eb; --danger:#b91c1c; --warn:#b45309; --ok:#15803d;
+  --field:#fff; --btn:#e5e7eb; --dangerbtn:#b91c1c; --ink-accent:var(--accent);
+  --okbg:#dcfce7; --warnbg:#fef3c7; --warnink:#78350f; --dangerbg:#fee2e2;
+  --tagbg:#eef2ff; --tagink:#4338ca; --lockbg:#e5e7eb; --lockink:#4b5563; --toast:#111827;
   --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+/* Modo oscuro: forzado (data-theme=dark) o automático según el sistema (data-theme=auto) */
+:root[data-theme=dark]{
+  --bg:#0b0f14; --card:#151b23; --text:#e6e9ee; --muted:#9aa4b2; --line:#2a3340;
+  --danger:#f87171; --warn:#fbbf24; --ok:#4ade80;
+  --field:#0f141b; --btn:#232c38; --dangerbtn:#c62828; --ink-accent:color-mix(in srgb, var(--accent) 55%, white);
+  --okbg:#14321f; --warnbg:#3a2c0a; --warnink:#fde68a; --dangerbg:#3b1414;
+  --tagbg:#1e2547; --tagink:#a5b4fc; --lockbg:#2a3340; --lockink:#c3cad4; --toast:#e6e9ee;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-theme=auto]{
+    --bg:#0b0f14; --card:#151b23; --text:#e6e9ee; --muted:#9aa4b2; --line:#2a3340;
+    --danger:#f87171; --warn:#fbbf24; --ok:#4ade80;
+    --field:#0f141b; --btn:#232c38; --dangerbtn:#c62828; --ink-accent:color-mix(in srgb, var(--accent) 55%, white);
+    --okbg:#14321f; --warnbg:#3a2c0a; --warnink:#fde68a; --dangerbg:#3b1414;
+    --tagbg:#1e2547; --tagink:#a5b4fc; --lockbg:#2a3340; --lockink:#c3cad4; --toast:#e6e9ee;
+    color-scheme:dark;
+  }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -31,7 +56,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(90px + var(--safe-b))}
 .card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);
-  border-radius:10px;background:#fff;color:var(--text)}
+  border-radius:10px;background:var(--field);color:var(--text)}
 textarea{min-height:64px;resize:vertical}
 /* iPhone/iPad: los campos de fecha/hora traen ancho mínimo y texto centrado propios de Safari */
 input,select,textarea{min-width:0;max-width:100%;display:block;margin:0}
@@ -39,21 +64,21 @@ input,select,textarea{min-width:0;max-width:100%;display:block;margin:0}
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left;line-height:1.3}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 select{-webkit-appearance:none;appearance:none;min-height:46px;padding-right:36px;
-  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
+  background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%239aa4b2' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
 input[type=color]{height:46px;padding:4px;cursor:pointer}
 input[type=checkbox]{display:inline-block;width:auto}
 .row>*{min-width:0;overflow:hidden}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
-button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--line);color:var(--text);cursor:pointer}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--btn);color:var(--text);cursor:pointer}
 button.pri{background:var(--accent);color:#fff;font-weight:600}
-button.danger{background:#fee2e2;color:var(--danger)}
-button.ghost{background:transparent;color:var(--accent);padding:6px 8px}
+button.danger{background:var(--dangerbg);color:var(--danger)}
+button.ghost{background:transparent;color:var(--ink-accent);padding:6px 8px}
 button:disabled{opacity:.45}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 /* Reloj */
 .clock{text-align:center;padding:24px 16px}
 .status{display:inline-block;font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;background:var(--line);color:var(--muted)}
-.status.work{background:#dcfce7;color:var(--ok)}.status.pause{background:#fef3c7;color:var(--warn)}
+.status.work{background:var(--okbg);color:var(--ok)}.status.pause{background:var(--warnbg);color:var(--warn)}
 .timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:14px 0 4px;letter-spacing:-.02em}
 .sub{color:var(--muted);font-size:14px}
 .bigbtn{width:100%;font-size:20px;padding:18px;border-radius:14px;margin-top:16px}
@@ -67,16 +92,16 @@ button:disabled{opacity:.45}
 .rec .t{font-weight:600}
 .rec .m{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .h{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:#eef2ff;color:#4338ca;margin-left:4px;vertical-align:1px}
-.tag.lock{background:#e5e7eb;color:#4b5563}
-.tag.man{background:#fef3c7;color:var(--warn)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--tagbg);color:var(--tagink);margin-left:4px;vertical-align:1px}
+.tag.lock{background:var(--lockbg);color:var(--lockink)}
+.tag.man{background:var(--warnbg);color:var(--warn)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 /* Barra de pestañas */
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
   display:flex;padding-bottom:var(--safe-b);z-index:5}
 nav button{flex:1;background:none;border-radius:0;padding:10px 4px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button svg{width:24px;height:24px}
-nav button.on{color:var(--accent);font-weight:600}
+nav button.on{color:var(--ink-accent);font-weight:600}
 /* Modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
@@ -87,21 +112,22 @@ nav button.on{color:var(--accent);font-weight:600}
 .kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--muted);margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:#111827;color:#fff;
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--toast);color:var(--bg);
   padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.on{opacity:.95}
-.warnbox{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;text-align:left}
+.warnbox{background:var(--warnbg);color:var(--warnink);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;text-align:left}
 .switch{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .switch input{width:auto;transform:scale(1.3)}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days label{margin:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--text);cursor:pointer}
 .days input{display:none}.days label.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 details.rel{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-details.rel summary{cursor:pointer;color:var(--accent);font-size:15px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px;min-height:32px}
+details.rel summary{cursor:pointer;color:var(--ink-accent);font-size:15px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px;min-height:32px}
 details.rel summary::-webkit-details-marker{display:none}
 details.rel summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 details.rel[open] summary::before{transform:rotate(45deg)}
-.logobox{height:90px;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--muted);font-size:14px;padding:10px}
+.logobox{height:90px;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--field);color:var(--muted);font-size:14px;padding:10px}
+.logobox:has(img){background:#fff}  /* el logo se ve sobre blanco, como en el PDF */
 .logobox img{max-height:100%;max-width:100%;object-fit:contain}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
@@ -191,6 +217,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <select id="sLang"><option value="es">Español</option><option value="en">English</option></select>
       <div class="switch"><span data-i="useGeo">Guardar ubicación al checar</span><input type="checkbox" id="sGeo"></div>
       <p class="note" data-i="geoNote">La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.</p>
+      <label data-i="theme">Tema</label>
+      <select id="sTheme"><option value="auto" data-i="thAuto">Automático (como el dispositivo)</option><option value="light" data-i="thLight">Claro</option><option value="dark" data-i="thDark">Oscuro</option></select>
       <label data-i="color">Color de la app</label><input type="color" id="sColor">
     </div>
     <div class="card">
@@ -285,8 +313,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.10.0";
 const RELEASE_NOTES = {
+  "1.10.0": {date:"2026-12-15", es:"Modo oscuro: en Ajustes → Tema se elige Automático (como el dispositivo), Claro u Oscuro.",
+            en:"Dark mode: in Settings → Theme choose Automatic (like the device), Light or Dark."},
   "1.9.0": {date:"2026-12-15", es:"La app ahora se llama Timesheet (antes Checador). Los registros, ajustes y respaldos anteriores siguen funcionando igual.",
             en:"The app is now called Timesheet (formerly Checador). Existing records, settings and backups keep working."},
   "1.8.0": {date:"2026-12-15", es:"Nuevo en Ajustes: Logo del PDF. Se elige una imagen (PNG/JPG) que aparece en el encabezado del PDF; si no hay, se usa logo.png del repositorio.",
@@ -356,7 +386,7 @@ const T = {
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
   sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+  weekShort:"sem",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
  en:{appName:"Timesheet",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
   period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
@@ -384,7 +414,7 @@ const T = {
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
   sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -599,7 +629,7 @@ function renderClock(){
   st.className = "status" + (a ? (onBreak ? " pause" : " work") : "");
   st.textContent = a ? (onBreak ? t("paused") : t("working")) : t("off");
   $("mainBtn").textContent = a ? t("checkOut") : t("checkIn");
-  $("mainBtn").style.background = a ? "var(--danger)" : "";
+  $("mainBtn").style.background = a ? "var(--dangerbtn)" : "";
   $("startFields").style.display = a ? "none" : "";
   $("activeBtns").style.display = a ? "flex" : "none";
   $("pauseBtn").textContent = onBreak ? t("resume") : t("pause");
@@ -1002,13 +1032,18 @@ function bindSettings(){
   $("sName").onchange = e => { s.name = e.target.value.trim(); save(); renderHeader(); };
   $("sUser").onchange = e => { s.userId = e.target.value.trim().toUpperCase(); e.target.value = s.userId; save(); renderHeader(); };
   $("sLang").onchange = e => { s.lang = e.target.value; save(); renderAll(); };
+  $("sTheme").value = s.theme || "auto";
+  $("sTheme").onchange = e => { s.theme = e.target.value; applyColor(); save(); };
   $("sColor").oninput = e => { s.color = e.target.value; applyColor(); save(); };
   $("sGeo").onchange = e => {
     s.geo = e.target.checked; save();
     if (s.geo && navigator.geolocation) navigator.geolocation.getCurrentPosition(()=>{}, ()=>{ s.geo=false; e.target.checked=false; save(); });
   };
 }
-const applyColor = () => { document.documentElement.style.setProperty("--accent", S.settings.color || "#0f766e"); };
+const applyColor = () => {
+  document.documentElement.style.setProperty("--accent", S.settings.color || "#0f766e");
+  document.documentElement.dataset.theme = S.settings.theme || "auto";   // auto | light | dark
+};
 
 /* ---------------- General ---------------- */
 function applyTexts(){
