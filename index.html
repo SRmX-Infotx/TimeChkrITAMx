@@ -129,6 +129,7 @@ details.rel[open] summary::before{transform:rotate(45deg)}
 .logobox{height:90px;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--field);color:var(--muted);font-size:14px;padding:10px}
 .logobox:has(img){background:#fff}  /* el logo se ve sobre blanco, como en el PDF */
 .logobox img{max-height:100%;max-width:100%;object-fit:contain}
+.steps{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.5}.steps li{margin-bottom:6px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -240,8 +241,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <p class="note" style="margin-top:0" id="remSched"></p>
       <label data-i="remDays">Días</label>
       <div class="days" id="remDays"></div>
+      <p class="note" id="remCalState"></p>
       <div class="btns"><button class="pri" id="remCalBtn" data-i="remCal" style="width:100%">Agregar recordatorios al calendario</button></div>
-      <p class="note" data-i="remCalNote">Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.</p>
+      <div class="btns"><button id="remDelBtn" data-i="remDel" style="width:100%">Quitar recordatorios del calendario</button></div>
+      <p class="note" id="remCalNoteEl"></p>
       <div class="switch"><span data-i="remInApp">Avisos al abrir la app</span><input type="checkbox" id="remInApp"></div>
     </div>
     <div class="card">
@@ -257,6 +260,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
     <div class="card">
       <h2 data-i="version">Versión</h2>
       <div class="kv"><span data-i="installed">Instalada</span><b id="vNow"></b></div>
+      <div class="kv"><span data-i="devLabel">Dispositivo</span><b id="devNow"></b></div>
       <div class="btns"><button id="updBtn" data-i="checkUpd">Buscar actualizaciones</button></div>
       <details class="rel">
         <summary data-i="relTitle">Notas de versión</summary>
@@ -302,6 +306,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </div></div>
 
 <!-- Modal: vista previa PDF -->
+<!-- Modal: cómo borrar los recordatorios del calendario -->
+<div class="modal" id="remDelModal"><div class="sheet">
+  <h3 data-i="remDelTitle">Quitar recordatorios del calendario</h3>
+  <p class="note" data-i="remDelWhy">Por seguridad, una app web no puede borrar eventos de tu calendario. Hazlo así en la app Calendario:</p>
+  <ol class="steps" id="remDelSteps"></ol>
+  <div class="btns">
+    <button class="pri" id="remDelDone" data-i="remDelDone" style="flex:1">Ya los borré</button>
+    <button id="remDelClose" data-i="close" style="flex:1">Cerrar</button>
+  </div>
+</div></div>
+
 <div class="modal" id="pdfModal"><div class="sheet">
   <h3 id="pdfName"></h3>
   <iframe id="pdfFrame" title="PDF"></iframe>
@@ -318,8 +333,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.14.0";
 const RELEASE_NOTES = {
+  "1.14.0": {date:"2026-12-15", es:"La app reconoce el tipo de dispositivo (iPhone/iPad, Android o computadora) y muestra en cada uno los pasos correctos para instalarla, agregar y quitar los recordatorios del calendario. Ajustes → Versión muestra el dispositivo detectado.",
+            en:"The app detects the device type (iPhone/iPad, Android or computer) and shows the right steps on each to install it and to add or remove calendar reminders. Settings → Version shows the detected device."},
+  "1.13.0": {date:"2026-12-15", es:"Nuevo botón “Quitar recordatorios del calendario” con los pasos para borrarlos en la app Calendario. Ajustes muestra qué recordatorios están en el calendario.",
+            en:"New “Remove reminders from calendar” button with the steps to delete them in the Calendar app. Settings shows which reminders are in the calendar."},
   "1.12.0": {date:"2026-12-15", es:"Etiquetas más claras: “Semana (CW)”, “Resumen de la semana”, “Tiempo extra”, “Guardar / Abrir respaldo” y “Exportar a Excel (CSV)”. Los PDF y CSV se llaman “Timesheet …” en ambos idiomas.",
             en:"Clearer labels: “Week summary”, “Overtime”, “Save / Open backup” and “Export to Excel (CSV)”. PDF and CSV files are named “Timesheet …” in both languages."},
   "1.11.1": {date:"2026-12-15", es:"En la pestaña Tiempo, la tarjeta “Hoy” ahora se llama “Resumen”.",
@@ -397,7 +416,7 @@ const T = {
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfPeriod:"Periodo",pdfHours:"Horas",
   lastUpd:"Última actualización",
-  weekShort:"sem",breaksTooLong:"La comida y los descansos no pueden durar más que el turno.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Timesheet"},
+  weekShort:"sem",remCalNote_ios:"Se crean dos alarmas repetitivas en el calendario del iPhone/iPad. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, usa “Quitar recordatorios del calendario”.",remCalNote_android:"En Android se descarga un archivo .ics: ábrelo con el calendario de tu teléfono (por ejemplo, Calendario de Samsung) para agregar las alarmas. Google Calendar no importa archivos desde el teléfono: impórtalo en calendar.google.com desde una computadora (Configuración → Importar y exportar) y revisa que los eventos tengan notificación.",remCalNote_desktop:"Se descarga un archivo .ics: ábrelo con tu calendario (Outlook, Calendario de Mac o Google Calendar → Importar). Las alarmas suenan en los dispositivos donde tengas ese calendario.",remDownloaded_android:"Archivo descargado: ábrelo con el calendario de tu teléfono.",remDownloaded_desktop:"Archivo descargado: ábrelo con tu calendario.",addHome_ios:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",addHome_android:"Para usar Timesheet como app y proteger tus registros, en Chrome toca el menú ⋮ → “Añadir a pantalla de inicio” (o “Instalar app”) y ábrela desde ese ícono.",devLabel:"Dispositivo",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computadora",remDelSteps_ios:["Abre la app <b>Calendario</b>.", "Toca la lupa y busca <b>Timesheet</b> (si los agregaste antes del cambio de nombre, busca también <b>Checador</b>).", "Abre el evento <b>“Timesheet: checa tu entrada”</b>.", "Toca <b>Eliminar evento</b> y elige <b>Eliminar todos los eventos futuros</b>.", "Repite con <b>“Timesheet: checa tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_android:["Abre <b>Google Calendar</b> o el calendario de tu teléfono (por ejemplo, <b>Calendario de Samsung</b>).", "Toca la lupa y busca <b>Timesheet</b> (y también <b>Checador</b>, si los agregaste antes del cambio de nombre).", "Abre el evento <b>“Timesheet: checa tu entrada”</b>.", "Toca el menú <b>⋮</b> o el ícono de basura → <b>Eliminar</b> y elige <b>Este evento y los siguientes</b> (en Samsung: <b>Este y todos los futuros</b>).", "Repite con <b>“Timesheet: checa tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_desktop:["Abre tu calendario (<b>Outlook</b>, <b>Google Calendar</b> o <b>Calendario de Mac</b>).", "Busca <b>Timesheet</b> (y también <b>Checador</b>).", "Abre <b>“Timesheet: checa tu entrada”</b> y elimina <b>toda la serie</b> (todos los eventos futuros).", "Repite con <b>“Timesheet: checa tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDel:"Quitar recordatorios del calendario",remDelTitle:"Quitar recordatorios del calendario",remDelWhy:"Por seguridad, una app web no puede borrar eventos de tu calendario. Hazlo así en la app Calendario:",remDelDone:"Ya los borré",remInCal:"En tu calendario",remNotInCal:"No hay recordatorios agregados al calendario.",breaksTooLong:"La comida y los descansos no pueden durar más que el turno.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Toca “Quitar recordatorios del calendario”, sigue los pasos y luego vuelve a tocar “Agregar recordatorios al calendario”.",remDays:"Días",remCal:"Agregar recordatorios al calendario",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Timesheet"},
  en:{appName:"Timesheet",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Summary",worked:"Today",thisWeek:"This week",overtime:"Overtime",addManual:"+ Manual record",
   period:"Calendar week",
@@ -425,7 +444,7 @@ const T = {
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfPeriod:"Period",pdfHours:"Hours",
   lastUpd:"Last updated",
-  weekShort:"wk",breaksTooLong:"Lunch and breaks can’t be longer than the shift.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",remCalNote_ios:"Two repeating alarms are created in the iPhone/iPad calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, use “Remove reminders from calendar”.",remCalNote_android:"On Android an .ics file is downloaded: open it with your phone’s calendar (for example Samsung Calendar) to add the alarms. Google Calendar can’t import files on the phone: import it at calendar.google.com from a computer (Settings → Import & export) and check that the events have a notification.",remCalNote_desktop:"An .ics file is downloaded: open it with your calendar (Outlook, Mac Calendar or Google Calendar → Import). The alarms go off on the devices where you have that calendar.",remDownloaded_android:"File downloaded: open it with your phone’s calendar.",remDownloaded_desktop:"File downloaded: open it with your calendar.",addHome_ios:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",addHome_android:"To use Timesheet as an app and protect your records, in Chrome tap the ⋮ menu → “Add to Home screen” (or “Install app”) and open it from that icon.",devLabel:"Device",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computer",remDelSteps_ios:["Open the <b>Calendar</b> app.", "Tap the magnifier and search for <b>Timesheet</b> (if you added them before the rename, also search for <b>Checador</b>).", "Open the event <b>“Timesheet: clock in”</b>.", "Tap <b>Delete Event</b> and choose <b>Delete All Future Events</b>.", "Repeat with <b>“Timesheet: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_android:["Open <b>Google Calendar</b> or your phone’s calendar (for example <b>Samsung Calendar</b>).", "Tap the magnifier and search for <b>Timesheet</b> (and also <b>Checador</b>, if you added them before the rename).", "Open the event <b>“Timesheet: clock in”</b>.", "Tap the <b>⋮</b> menu or the trash icon → <b>Delete</b> and choose <b>This and following events</b> (on Samsung: <b>This and all future events</b>).", "Repeat with <b>“Timesheet: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_desktop:["Open your calendar (<b>Outlook</b>, <b>Google Calendar</b> or <b>Mac Calendar</b>).", "Search for <b>Timesheet</b> (and also <b>Checador</b>).", "Open <b>“Timesheet: clock in”</b> and delete <b>the whole series</b> (all future events).", "Repeat with <b>“Timesheet: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDel:"Remove reminders from calendar",remDelTitle:"Remove reminders from calendar",remDelWhy:"For security, a web app can’t delete events from your calendar. Do it like this in the Calendar app:",remDelDone:"I deleted them",remInCal:"In your calendar",remNotInCal:"No reminders have been added to the calendar.",breaksTooLong:"Lunch and breaks can’t be longer than the shift.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Tap “Remove reminders from calendar”, follow the steps, then tap “Add reminders to calendar” again.",remDays:"Days",remCal:"Add reminders to calendar",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -487,6 +506,10 @@ async function protectData(){
   S._persisted = persisted;
   renderProtect();
 }
+/* Tipo de dispositivo: "ios" (iPhone/iPad), "android" o "desktop" (computadora).
+   Los textos con variante por dispositivo se llaman  clave_ios / clave_android / clave_desktop. */
+const device = () => isIOS() ? "ios" : /Android/i.test(navigator.userAgent) ? "android" : "desktop";
+const tDev = k => { const L = T[S.settings.lang]||T.es, d = device(); return L[k+"_"+d] ?? L[k+"_desktop"] ?? L[k] ?? k; };
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 /* ---------------- Recordatorios ----------------
@@ -501,6 +524,10 @@ const ICS_DAYS = ["SU","MO","TU","WE","TH","FR","SA"];
 function renderRemSettings(){
   const r = rem();
   $("remIn").value = r.in; $("remOut").value = r.out; $("remInApp").checked = !!r.inApp;
+  const dn = d => t("wd")[d].slice(0,2), ds = (r.calDays||"").split(",").filter(Boolean).map(Number);
+  $("remCalState").innerHTML = r.calIn ? `${t("remInCal")}: <b>${r.calIn} · ${r.calOut}</b> (${ds.map(dn).join(", ")})` : t("remNotInCal");
+  $("remDelBtn").disabled = !r.calIn;
+  $("remCalNoteEl").textContent = tDev("remCalNote");
   $("remSched").innerHTML = `${t("remBased")} <b>${r.in} – ${r.out}</b>` +
     (r.calIn && (r.calIn!==r.in || r.calOut!==r.out || r.calDays!==r.days.join()) ? `<div class="warnbox">${t("remRedo")}</div>` : "");
   const order = [1,2,3,4,5,6,0];
@@ -526,15 +553,25 @@ function icsFile(){
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Timesheet//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
     ev("in", r.in, t("remEvIn"), t("remEvMsg")), ev("out", r.out, t("remEvOut"), t("remEvMsg")), "END:VCALENDAR"].join("\r\n");
 }
+function openRemDelete(){
+  $("remDelSteps").innerHTML = tDev("remDelSteps").map(x => `<li>${x}</li>`).join("");
+  $("remDelModal").classList.add("on");
+}
+function remDeleted(){
+  const r = rem(); delete r.calIn; delete r.calOut; delete r.calDays;
+  save(); renderRemSettings(); $("remDelModal").classList.remove("on"); toast(t("saved"));
+}
 function addRemindersToCalendar(){
   if (!rem().days.length) return toast(t("remNoDays"));
   const r = rem(); r.calIn = r.in; r.calOut = r.out; r.calDays = r.days.join(); save(); renderRemSettings();
   const blob = new Blob([icsFile()], {type:"text/calendar"});
   const url = URL.createObjectURL(blob);
-  // Safari (iPhone/iPad) abre el archivo .ics y ofrece "Añadir todo" al calendario
-  if (isIOS()) { location.href = url; return; }
+  // iPhone/iPad: Safari abre el archivo .ics y ofrece "Añadir todo" al calendario.
+  // Android y computadora: se descarga el archivo y se abre con el calendario del dispositivo.
+  if (device()==="ios") { location.href = url; return; }
   const a = document.createElement("a"); a.href = url; a.download = "Timesheet recordatorios.ics";
   document.body.appendChild(a); a.click(); a.remove();
+  toast(tDev("remDownloaded"));
 }
 function renderReminderWarn(){
   const r = rem(), now = new Date(), el = $("remWarn");
@@ -549,7 +586,7 @@ function renderReminderWarn(){
 }
 function renderProtect(){
   const lines = [];
-  if (isIOS() && !isStandalone()) lines.push(`<div class="warnbox">${t("addHome")}</div>`);
+  if (device()!=="desktop" && !isStandalone()) lines.push(`<div class="warnbox">${tDev("addHome")}</div>`);
   lines.push(`<p class="note">${t("lastBackup")}: <b>${S.lastBackup ? fmtDate(new Date(S.lastBackup)) : t("never")}</b>${S._persisted ? " · "+t("persistOn") : ""}</p>`);
   $("protectInfo").innerHTML = lines.join("");
   const due = countData(S) && (!S.lastBackup || Date.now() - new Date(S.lastBackup) > 7*86400000);
@@ -1092,6 +1129,7 @@ function renderFooter(){
   const u = S.updated ? new Date(S.updated) : null;
   $("foot").textContent = `Timesheet v${APP_VERSION}` + (u ? ` · ${t("lastUpd")}: ${fmtDate(u)} ${fmtTime(u)}` : "");
   $("vNow").textContent = APP_VERSION;
+  $("devNow").textContent = t("dev_"+device());
   $("relNotes").innerHTML = Object.entries(RELEASE_NOTES).sort((x,y)=>cmpVer(y[0],x[0]))   // la más reciente primero
     .map(([v,n]) => `<p><b>v${v}</b> (${n.date}) — ${esc(n[S.settings.lang]||n.es)}</p>`).join("");
 }
@@ -1136,6 +1174,9 @@ $("logoPick").onclick = () => $("logoFile").click();
 $("logoFile").onchange = e => { pickLogo(e.target.files[0]); e.target.value = ""; };
 $("logoDel").onclick = () => { if (confirm(t("logoConfirm"))){ delete S.settings.logo; save(); renderLogo(); } };
 $("remCalBtn").onclick = addRemindersToCalendar;
+$("remDelBtn").onclick = openRemDelete;
+$("remDelDone").onclick = remDeleted;
+$("remDelClose").onclick = () => $("remDelModal").classList.remove("on");
 
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) renderAll(); });
