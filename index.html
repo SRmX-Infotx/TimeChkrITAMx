@@ -107,7 +107,9 @@ nav button.on{color:var(--ink-accent);font-weight:600}
 /* Modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
-.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+.modal{overscroll-behavior:contain}
+body.locked{position:fixed;left:0;right:0;overflow:hidden}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:18px 18px 0 0;
   padding:18px 16px calc(18px + var(--safe-b))}
 .sheet h3{margin:0 0 6px}
 #pdfFrame{width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -352,8 +354,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.16.1";
+const APP_VERSION = "1.16.2";
 const RELEASE_NOTES = {
+  "1.16.2": {date:"2026-12-15", es:"Corrección: al deslizar en una ventana abierta (detalle de checada, PDF, pasos) ahora se mueve la ventana y no el fondo. Los mapas se mueven con dos dedos para no estorbar al desplazarse. Tocar fuera de la ventana la cierra.",
+            en:"Fix: swiping in an open window (record details, PDF, steps) now scrolls the window, not the background. Maps move with two fingers so they don’t get in the way while scrolling. Tapping outside the window closes it."},
   "1.16.1": {date:"2026-12-15", es:"Mapas separados para la ubicación de entrada y la de salida, cada uno centrado en su sitio.",
             en:"Separate maps for the clock-in and clock-out locations, each centered on its own place."},
   "1.16.0": {date:"2026-12-15", es:"Los registros guardados ya no se pueden editar ni eliminar: solo se consultan. En el turno en curso solo se cambian actividad, cliente, orden y notas. Nuevo mapa en el detalle de cada registro con la ubicación de entrada (E) y salida (S).",
@@ -940,7 +944,7 @@ function drawMap(key, p, cls, ch){
   info.innerHTML = `±${p.acc} m · <a href="${mapLink(p)}" target="_blank">${t("map")}</a>`;
   if (!window.L){ el.innerHTML = `<div class="empty">${t("mapOffline")}</div>`; return; }
   if (!maps[key]){
-    const m = L.map(el, {zoomControl:true, attributionControl:true});
+    const m = L.map(el, {zoomControl:true, attributionControl:true, dragging:!L.Browser.mobile, tap:false, touchZoom:true, scrollWheelZoom:false});
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(m);
     maps[key] = {m, layer:L.layerGroup().addTo(m)};
   }
@@ -955,6 +959,16 @@ function showMap(r){
   drawMap("mapOut", r.endLoc, "out", "S");
   $("eLoc").textContent = (!r.startLoc && !r.endLoc) ? t("noLoc") : "";
 }
+/* Mientras haya una ventana abierta, el fondo no se mueve (iPhone/iPad incluidos) */
+let lockY = 0;
+new MutationObserver(() => {
+  const open = !!document.querySelector(".modal.on"), body = document.body;
+  if (open && !body.classList.contains("locked")){
+    lockY = window.scrollY; body.style.top = `-${lockY}px`; body.classList.add("locked");
+  } else if (!open && body.classList.contains("locked")){
+    body.classList.remove("locked"); body.style.top = ""; window.scrollTo(0, lockY);
+  }
+}).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
 const closeEdit = () => { $("editModal").classList.remove("on"); editing = null; };
 
 /* ---------------- Reporte ---------------- */
@@ -1314,6 +1328,7 @@ $("mealBtn").onclick = () => onBreak("meal");
 $("restBtn").onclick = () => onBreak("rest");
 $("editActiveBtn").onclick = () => openEdit("__active");
 $("addManualBtn").onclick = () => openEdit("__new");
+document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("on"); }));
 $("eSave").onclick = saveEdit; $("eCancel").onclick = closeEdit; 
 $("rWeek").onchange = renderReport;
 $("pdfBtn").onclick = exportPdf; $("csvBtn").onclick = exportCsv;
