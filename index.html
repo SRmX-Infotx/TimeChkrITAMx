@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f172a">
+<title>Checador</title>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* ======================= ESTILOS ======================= */
+:root{
+  --accent:#0f766e; --bg:#f4f5f7; --card:#fff; --text:#111827; --muted:#6b7280;
+  --line:#e5e7eb; --danger:#b91c1c; --warn:#b45309; --ok:#15803d;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header .who{font-size:13px;color:var(--muted)}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(90px + var(--safe-b))}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;color:var(--text)}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--line);color:var(--text);cursor:pointer}
+button.pri{background:var(--accent);color:#fff;font-weight:600}
+button.danger{background:#fee2e2;color:var(--danger)}
+button.ghost{background:transparent;color:var(--accent);padding:6px 8px}
+button:disabled{opacity:.45}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* Reloj */
+.clock{text-align:center;padding:24px 16px}
+.status{display:inline-block;font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;background:var(--line);color:var(--muted)}
+.status.work{background:#dcfce7;color:var(--ok)}.status.pause{background:#fef3c7;color:var(--warn)}
+.timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:14px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px}
+.bigbtn{width:100%;font-size:20px;padding:18px;border-radius:14px;margin-top:16px}
+.today{display:flex;justify-content:space-around;text-align:center;margin-top:6px}
+.today b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.today span{font-size:12px;color:var(--muted)}
+/* Registros */
+.week{margin:18px 0 6px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center}
+.rec .d{flex:1;min-width:0}
+.rec .t{font-weight:600}
+.rec .m{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .h{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:#eef2ff;color:#4338ca;margin-left:4px;vertical-align:1px}
+.tag.lock{background:#e5e7eb;color:#4b5563}
+.tag.man{background:#fef3c7;color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+/* Barra de pestañas */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding-bottom:var(--safe-b);z-index:5}
+nav button{flex:1;background:none;border-radius:0;padding:10px 4px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accent);font-weight:600}
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:18px 16px calc(18px + var(--safe-b))}
+.sheet h3{margin:0 0 6px}
+#pdfFrame{width:100%;height:62vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:#111827;color:#fff;
+  padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:.95}
+.warnbox{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;text-align:left}
+.switch{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.switch input{width:auto;transform:scale(1.3)}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{margin:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--text);cursor:pointer}
+.days input{display:none}.days label.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 data-i="appName">Checador</h1>
+  <span class="who" id="who"></span>
+</header>
+
+<main>
+  <!-- ============ PESTAÑA: CHECADOR ============ -->
+  <section class="tab on" id="tab-clock">
+    <div class="card clock">
+      <span class="status" id="status"></span>
+      <div class="timer" id="timer">0:00:00</div>
+      <div class="sub" id="since"></div>
+      <div id="longWarn"></div>
+      <div id="remWarn"></div>
+      <div id="backupWarn"></div>
+
+      <div id="startFields">
+        <div class="row" style="text-align:left">
+          <div><label data-i="activity">Actividad</label><select id="fActivity"></select></div>
+          <div><label data-i="client">Cliente / Sitio</label><input id="fClient" list="clientList" autocomplete="off"></div>
+        </div>
+        <label style="text-align:left" data-i="ref">Orden / Proyecto (opcional)</label>
+        <input id="fRef" autocomplete="off">
+      </div>
+
+      <button class="pri bigbtn" id="mainBtn"></button>
+      <div class="btns" id="activeBtns" style="display:none">
+        <button id="pauseBtn" style="flex:1"></button>
+        <button id="editActiveBtn" style="flex:1" data-i="editActive">Editar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i="todayTitle">Hoy</h2>
+      <div class="today">
+        <div><b id="tToday">0:00</b><span data-i="worked">Trabajado</span></div>
+        <div><b id="tWeek">0:00</b><span data-i="thisWeek">Esta semana</span></div>
+        <div><b id="tOver">0:00</b><span data-i="overtime">Extra semana</span></div>
+      </div>
+    </div>
+    <datalist id="clientList"></datalist>
+  </section>
+
+  <!-- ============ PESTAÑA: REGISTROS ============ -->
+  <section class="tab" id="tab-records">
+    <div class="btns" style="margin:0 0 4px">
+      <button class="pri" id="addManualBtn" data-i="addManual">+ Registro manual</button>
+    </div>
+    <div id="recList"></div>
+  </section>
+
+  <!-- ============ PESTAÑA: REPORTE ============ -->
+  <section class="tab" id="tab-report">
+    <div class="card">
+      <h2 data-i="period">Calendar week</h2>
+      <select id="rWeek"></select>
+      <p class="note" id="rRange"></p>
+    </div>
+    <div class="card">
+      <h2 data-i="summary">Resumen</h2>
+      <div id="rSummary"></div>
+      <div class="btns">
+        <button class="pri" id="pdfBtn" data-i="exportPdf">Exportar PDF</button>
+        <button id="csvBtn" data-i="exportCsv">Exportar CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PESTAÑA: AJUSTES ============ -->
+  <section class="tab" id="tab-settings">
+    <div class="card">
+      <h2 data-i="employee">Empleado</h2>
+      <label data-i="name">Nombre</label><input id="sName" autocomplete="name">
+      <label data-i="userId">ID de usuario</label><input id="sUser" placeholder="SR3" autocapitalize="characters">
+      <label data-i="approver">Aprobador</label><input id="sApprover" autocomplete="off">
+      <div class="row">
+        <div><label data-i="schIn">Mi horario: entrada</label><input type="time" id="remIn"></div>
+        <div><label data-i="schOut">Mi horario: salida</label><input type="time" id="remOut"></div>
+      </div>
+      <label data-i="language">Idioma</label>
+      <select id="sLang"><option value="es">Español</option><option value="en">English</option></select>
+      <div class="switch"><span data-i="useGeo">Guardar ubicación al checar</span><input type="checkbox" id="sGeo"></div>
+      <p class="note" data-i="geoNote">La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.</p>
+      <label data-i="color">Color de la app</label><input type="color" id="sColor">
+    </div>
+    <div class="card">
+      <h2 data-i="remTitle">Recordatorios para checar</h2>
+      <p class="note" style="margin-top:0" id="remSched"></p>
+      <label data-i="remDays">Días</label>
+      <div class="days" id="remDays"></div>
+      <div class="btns"><button class="pri" id="remCalBtn" data-i="remCal" style="width:100%">Agregar recordatorios al calendario</button></div>
+      <p class="note" data-i="remCalNote">Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.</p>
+      <div class="switch"><span data-i="remInApp">Avisos al abrir la app</span><input type="checkbox" id="remInApp"></div>
+    </div>
+    <div class="card">
+      <h2 data-i="backup">Respaldo / otro dispositivo</h2>
+      <p class="note" style="margin-top:0" data-i="backupNote">Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.</p>
+      <div id="protectInfo"></div>
+      <div class="btns">
+        <button class="pri" id="exportJsonBtn" data-i="saveFile">Guardar archivo</button>
+        <button id="importJsonBtn" data-i="openFile">Abrir archivo</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i="version">Versión</h2>
+      <div class="kv"><span data-i="installed">Instalada</span><b id="vNow"></b></div>
+      <div class="btns"><button id="updBtn" data-i="checkUpd">Buscar actualizaciones</button></div>
+      <div id="relNotes" class="note"></div>
+    </div>
+    <div class="card">
+      <h2 data-i="danger">Zona de riesgo</h2>
+      <button class="danger" id="wipeBtn" data-i="wipe">Borrar todos los registros</button>
+    </div>
+    <footer id="foot"></footer>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i="nClock">Checar</span></button>
+  <button data-tab="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i="nRecords">Registros</span></button>
+  <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6M9 18h6"/></svg><span data-i="nReport">Reporte</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="nSettings">Ajustes</span></button>
+</nav>
+
+<!-- Modal: editar / registro manual -->
+<div class="modal" id="editModal"><div class="sheet">
+  <h3 id="editTitle"></h3>
+  <div class="row">
+    <div><label data-i="date">Fecha</label><input type="date" id="eDate" disabled><select id="eDaySel" style="display:none"></select></div>
+    <div><label data-i="breakMin">Pausa (min)</label><input type="number" id="eBreak" min="0" step="5" inputmode="numeric"></div>
+  </div>
+  <div class="row">
+    <div><label data-i="in">Entrada</label><input type="time" id="eIn"></div>
+    <div id="eOutWrap"><label data-i="out">Salida</label><input type="time" id="eOut"></div>
+  </div>
+  <div class="row">
+    <div><label data-i="activity">Actividad</label><select id="eActivity"></select></div>
+    <div><label data-i="client">Cliente / Sitio</label><input id="eClient" list="clientList"></div>
+  </div>
+  <label data-i="ref">Orden / Proyecto (opcional)</label><input id="eRef">
+  <label data-i="notes">Notas</label><textarea id="eNotes"></textarea>
+  <p class="note" id="eRule"></p>
+  <p class="note" id="eLoc"></p>
+  <div class="btns">
+    <button class="pri" id="eSave" data-i="save" style="flex:1">Guardar</button>
+    <button id="eCancel" data-i="cancel" style="flex:1">Cancelar</button>
+  </div>
+  <div class="btns"><button class="danger" id="eDelete" data-i="delete" style="width:100%">Eliminar registro</button></div>
+</div></div>
+
+<!-- Modal: vista previa PDF -->
+<div class="modal" id="pdfModal"><div class="sheet">
+  <h3 id="pdfName"></h3>
+  <iframe id="pdfFrame" title="PDF"></iframe>
+  <div class="btns">
+    <button class="pri" id="pdfShare" data-i="shareSave" style="flex:1">Guardar / Compartir</button>
+    <button id="pdfClose" data-i="close" style="flex:1">Cerrar</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CHECADOR VIRTUAL
+   Datos guardados solo en este dispositivo (localStorage).
+   ============================================================ */
+const APP_VERSION = "1.7.0";
+const RELEASE_NOTES = {
+  "1.7.0": {date:"2026-12-15", es:"Las checadas se pueden corregir el mismo día y hasta el día siguiente; después quedan bloqueadas. El registro manual puede ser de hoy o de ayer.",
+            en:"Checks can be corrected the same day and up to the next day; after that they are locked. Manual records can be for today or yesterday."},
+  "1.6.0": {date:"2026-12-14", es:"Cada empleado define su horario (entrada y salida) en Ajustes → Empleado; los recordatorios del calendario y los avisos de la app se basan en ese horario. Si se cambia el horario, la app avisa que hay que volver a agregar los recordatorios.",
+            en:"Each employee sets their schedule (start and end) in Settings → Employee; calendar reminders and in-app alerts are based on it. If the schedule changes, the app reminds you to add the reminders again."},
+  "1.5.0": {date:"2026-12-14", es:"Recordatorios para checar: alarmas repetitivas en el calendario del teléfono (hora de entrada, salida y días) y avisos al abrir la app si falta la entrada o la salida.",
+            en:"Clock-in reminders: repeating alarms in the phone calendar (clock-in time, clock-out time and days) and alerts when opening the app if a check is missing."},
+  "1.4.0": {date:"2026-12-14", es:"Reportes por calendar week: el número y nombre del archivo llevan la CW (p. ej. SR3-CW50-2026). La fecha de cada checada es siempre la del día actual y no se puede cambiar; los registros manuales son solo del día de hoy y no pueden terminar en el futuro.",
+            en:"Reports by calendar week: report number and file name include the CW (e.g. SR3-CW50-2026). Each check’s date is always the current day and can’t be changed; manual records are for today only and can’t end in the future."},
+  "1.3.0": {date:"2026-12-14", es:"El PDF usa el mismo formato que el Reporte de Gastos (encabezado con cuadrícula y logo, campos subrayados, tres firmas); número de reporte SR3-H001; campo Aprobador en Ajustes.",
+            en:"The PDF uses the same format as the Expenses Report (header grid and logo, underlined fields, three signatures); report number SR3-H001; Approver field in Settings."},
+  "1.2.0": {date:"2026-12-14", es:"Protección de registros: almacenamiento persistente, copia interna de seguridad que se restaura sola si el navegador borra los datos, aviso para guardar respaldo cada 7 días y recomendación de añadir la app a la pantalla de inicio.",
+            en:"Record protection: persistent storage, internal safety copy restored automatically if the browser clears data, 7-day backup reminder and tip to add the app to the Home Screen."},
+  "1.1.1": {date:"2026-12-14", es:"La semana laboral es de 46 horas; el tiempo extra cuenta a partir de ahí.",
+            en:"The work week is 46 hours; overtime counts from there."},
+  "1.1.0": {date:"2026-12-14", es:"config.js ahora solo define las horas de trabajo a la semana; el tiempo extra se calcula contra ese número.",
+            en:"config.js now only sets the weekly working hours; overtime is calculated against that number."},
+  "1.0.0": {date:"2026-12-14", es:"Primera versión: checar entrada/salida con cronómetro, pausas, actividad y cliente, ubicación opcional, registros manuales, reporte PDF y CSV, respaldo en archivo y búsqueda de actualizaciones.",
+            en:"First release: check in/out with timer, breaks, activity and client, optional location, manual records, PDF and CSV report, file backup and update check."}
+};
+
+// Valores fijos de la app (no se configuran en config.js)
+const CFG = {
+  logo:"logo.png",
+  activities:["FAT","Instalación","Puesta en marcha","Entrenamiento","Soporte","Viaje","Oficina remota","Otro"],
+  // Único valor que el dueño del repo cambia en config.js
+  weeklyHours: Number((window.APP_CONFIG||{}).weeklyHours) > 0 ? Number(window.APP_CONFIG.weeklyHours) : 46
+};
+
+/* ---------------- Textos (ES / EN) ---------------- */
+const T = {
+ es:{appName:"Checador",activity:"Actividad",client:"Cliente / Sitio",ref:"Orden / Proyecto (opcional)",editActive:"Editar",
+  todayTitle:"Hoy",worked:"Trabajado",thisWeek:"Esta semana",overtime:"Extra semana",addManual:"+ Registro manual",
+  period:"Calendar week",pThisWeek:"Esta semana",pLastWeek:"Semana pasada",pThisMonth:"Este mes",pLastMonth:"Mes pasado",pCustom:"Personalizado",
+  from:"Desde",to:"Hasta",summary:"Resumen",exportPdf:"Exportar PDF",exportCsv:"Exportar CSV",employee:"Empleado",name:"Nombre",
+  userId:"ID de usuario",language:"Idioma",useGeo:"Guardar ubicación al checar",
+  geoNote:"La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.",color:"Color de la app",
+  backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
+  saveFile:"Guardar archivo",openFile:"Abrir archivo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
+  danger:"Zona de riesgo",wipe:"Borrar todos los registros",nClock:"Checar",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
+  date:"Fecha",breakMin:"Pausa (min)",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",delete:"Eliminar registro",
+  shareSave:"Guardar / Compartir",close:"Cerrar",
+  off:"Fuera de turno",working:"Trabajando",paused:"En pausa",checkIn:"Checar entrada",checkOut:"Checar salida",
+  pause:"Pausa",resume:"Reanudar",since:"Desde las",lastOut:"Última salida",
+  longWarn:"Llevas más de 14 h en turno. ¿Olvidaste checar salida? Usa “Editar” para corregir la hora.",
+  editTitle:"Editar registro",manualTitle:"Registro manual",activeTitle:"Turno en curso",
+  noRecords:"Aún no hay registros. Checa tu entrada en la pestaña Checar.",week:"Semana del",
+  days:"Días trabajados",totalHours:"Horas totales",standard:"Jornada estándar",extra:"Tiempo extra",records:"Registros",
+  needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",saved:"Guardado",deleted:"Registro eliminado",
+  confirmDel:"¿Eliminar este registro?",confirmDel2:"Esta acción no se puede deshacer. ¿Confirmas?",
+  confirmWipe:"¿Borrar TODOS los registros de este dispositivo?",confirmWipe2:"Se perderán definitivamente. Guarda un archivo de respaldo antes. ¿Continuar?",
+  outBeforeIn:"La salida es anterior a la entrada: se tomará como día siguiente.",invalid:"Revisa la fecha y las horas.",
+  imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido del Checador.",
+  upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
+  locating:"Obteniendo ubicación…",locIn:"Ubicación entrada",locOut:"Ubicación salida",map:"ver mapa",manual:"manual",
+  noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
+  pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
+  sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
+  weekShort:"sem",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+ en:{appName:"Time Clock",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
+  todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
+  period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
+  from:"From",to:"To",summary:"Summary",exportPdf:"Export PDF",exportCsv:"Export CSV",employee:"Employee",name:"Name",
+  userId:"User ID",language:"Language",useGeo:"Save location when clocking",
+  geoNote:"Location is only stored on this device and shown in the report for reference.",color:"App color",
+  backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
+  saveFile:"Save file",openFile:"Open file",version:"Version",installed:"Installed",checkUpd:"Check for updates",
+  danger:"Danger zone",wipe:"Delete all records",nClock:"Clock",nRecords:"Records",nReport:"Report",nSettings:"Settings",
+  date:"Date",breakMin:"Break (min)",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",delete:"Delete record",
+  shareSave:"Save / Share",close:"Close",
+  off:"Off shift",working:"Working",paused:"On break",checkIn:"Clock in",checkOut:"Clock out",
+  pause:"Break",resume:"Resume",since:"Since",lastOut:"Last clock-out",
+  longWarn:"You've been on shift for more than 14 h. Forgot to clock out? Use “Edit” to fix the time.",
+  editTitle:"Edit record",manualTitle:"Manual record",activeTitle:"Current shift",
+  noRecords:"No records yet. Clock in on the Clock tab.",week:"Week of",
+  days:"Days worked",totalHours:"Total hours",standard:"Standard hours",extra:"Overtime",records:"Records",
+  needSettings:"First enter your name and user ID in Settings.",saved:"Saved",deleted:"Record deleted",
+  confirmDel:"Delete this record?",confirmDel2:"This cannot be undone. Confirm?",
+  confirmWipe:"Delete ALL records on this device?",confirmWipe2:"They will be lost for good. Save a backup file first. Continue?",
+  outBeforeIn:"Clock-out is before clock-in: it will be taken as the next day.",invalid:"Check the date and times.",
+  imported:"Records imported: ",importBad:"This file is not a valid Time Clock backup.",
+  upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
+  locating:"Getting location…",locIn:"Clock-in location",locOut:"Clock-out location",map:"view map",manual:"manual",
+  noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
+  pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
+  sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
+  weekShort:"wk",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+};
+
+/* ---------------- Estado y almacenamiento ---------------- */
+const KEY = "checador.v1";
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.records) return s; }catch(e){}
+  return { settings:{name:"",userId:"",lang:"es",geo:false,color:"#0f766e"}, active:null, records:[], updated:null };
+}
+function save(){
+  S.updated = new Date().toISOString();
+  const json = JSON.stringify(S, (k,v)=> k==="_persisted" ? undefined : v);
+  try{ localStorage.setItem(KEY, json); }catch(e){ alert(e.message); }
+  idbPut(json);                                   // copia de seguridad interna
+  renderFooter();
+}
+
+/* ---------------- Protección de datos ----------------
+   1) Copia en IndexedDB además de localStorage: si uno se borra, se restaura del otro.
+   2) Se pide al navegador almacenamiento persistente (no borrarlo automáticamente).
+   3) Aviso para guardar un archivo de respaldo cada 7 días.
+   4) En iPhone/iPad se recomienda "Añadir a pantalla de inicio": así Safari
+      no borra los datos aunque pasen días sin abrir la app.              */
+const IDB_NAME = "checador", IDB_STORE = "data";
+function idbOpen(){
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej();
+    const rq = indexedDB.open(IDB_NAME, 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore(IDB_STORE);
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+async function idbPut(json){
+  try{ const db = await idbOpen(); db.transaction(IDB_STORE,"readwrite").objectStore(IDB_STORE).put(json, KEY); }catch(e){}
+}
+async function idbGet(){
+  try{ const db = await idbOpen();
+    return await new Promise(res => { const rq = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(KEY);
+      rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); });
+  }catch(e){ return null; }
+}
+const countData = s => (s && s.records ? s.records.length : 0) + (s && s.active ? 1 : 0);
+async function protectData(){
+  // Restaurar desde la copia interna si localStorage se perdió o tiene menos información
+  const raw = await idbGet();
+  if (raw){
+    try{
+      const copy = JSON.parse(raw);
+      if (copy && copy.records && (countData(copy) > countData(S) || (copy.updated||"") > (S.updated||""))){
+        S = copy; try{ localStorage.setItem(KEY, raw); }catch(e){}
+        renderAll(); bindSettings(); applyColor();
+        if (countData(copy)) toast(t("restored"));
+      }
+    }catch(e){}
+  } else if (countData(S)) idbPut(JSON.stringify(S));
+  // Pedir almacenamiento persistente
+  let persisted = false;
+  try{ if (navigator.storage && navigator.storage.persist) persisted = await navigator.storage.persisted() || await navigator.storage.persist(); }catch(e){}
+  S._persisted = persisted;
+  renderProtect();
+}
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+/* ---------------- Recordatorios ----------------
+   Sin servidor no hay notificaciones push, así que:
+   1) Se genera un archivo de calendario (.ics) con dos alarmas que se repiten los días
+      elegidos. El calendario del teléfono avisa aunque la app esté cerrada.
+      Las horas son "flotantes" (sin zona horaria): suenan a la hora local donde esté el empleado.
+   2) Al abrir la app se muestra un aviso si falta la entrada o la salida de hoy.        */
+const REM_DEFAULT = {in:"08:00", out:"17:00", days:[1,2,3,4,5], inApp:true};
+const rem = () => (S.settings.rem = Object.assign({}, REM_DEFAULT, S.settings.rem||{}));
+const ICS_DAYS = ["SU","MO","TU","WE","TH","FR","SA"];
+function renderRemSettings(){
+  const r = rem();
+  $("remIn").value = r.in; $("remOut").value = r.out; $("remInApp").checked = !!r.inApp;
+  $("remSched").innerHTML = `${t("remBased")} <b>${r.in} – ${r.out}</b>` +
+    (r.calIn && (r.calIn!==r.in || r.calOut!==r.out || r.calDays!==r.days.join()) ? `<div class="warnbox">${t("remRedo")}</div>` : "");
+  const order = [1,2,3,4,5,6,0];
+  $("remDays").innerHTML = order.map(d => `<label class="${r.days.includes(d)?"on":""}"><input type="checkbox" value="${d}" ${r.days.includes(d)?"checked":""}>${t("wd")[d].slice(0,2)}</label>`).join("");
+  $("remDays").querySelectorAll("input").forEach(cb => cb.onchange = () => {
+    const d = +cb.value; r.days = cb.checked ? [...new Set([...r.days, d])] : r.days.filter(x=>x!==d);
+    cb.parentElement.classList.toggle("on", cb.checked); save(); renderRemSettings(); renderReminderWarn(); });
+}
+function icsFile(){
+  const r = rem(), now = new Date(), byday = r.days.map(d=>ICS_DAYS[d]).join(",");
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const url = location.origin + location.pathname;
+  const ev = (key, hhmm, title, msg) => {
+    const [h,m] = hhmm.split(":").map(Number);
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    const end = new Date(d.getTime() + 5*60000);
+    const f = x => `${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+    return ["BEGIN:VEVENT", `UID:checador-${key}-${(S.settings.userId||"user").toLowerCase()}@checador`, `DTSTAMP:${stamp}`,
+      `DTSTART:${f(d)}`, `DTEND:${f(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${byday}`, `SUMMARY:${title}`,
+      `DESCRIPTION:${msg} ${url}`, `URL:${url}`, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${title}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].join("\r\n");
+  };
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Checador//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    ev("in", r.in, t("remEvIn"), t("remEvMsg")), ev("out", r.out, t("remEvOut"), t("remEvMsg")), "END:VCALENDAR"].join("\r\n");
+}
+function addRemindersToCalendar(){
+  if (!rem().days.length) return toast(t("remNoDays"));
+  const r = rem(); r.calIn = r.in; r.calOut = r.out; r.calDays = r.days.join(); save(); renderRemSettings();
+  const blob = new Blob([icsFile()], {type:"text/calendar"});
+  const url = URL.createObjectURL(blob);
+  // Safari (iPhone/iPad) abre el archivo .ics y ofrece "Añadir todo" al calendario
+  if (isIOS()) { location.href = url; return; }
+  const a = document.createElement("a"); a.href = url; a.download = "Checador recordatorios.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function renderReminderWarn(){
+  const r = rem(), now = new Date(), el = $("remWarn");
+  if (!r.inApp || !r.days.includes(now.getDay())) { el.innerHTML = ""; return; }
+  const at = hhmm => { const [h,m] = hhmm.split(":").map(Number); const d = new Date(now); d.setHours(h,m,0,0); return d; };
+  const today = isoDay(now);
+  const checkedToday = S.records.some(x => isoDay(new Date(x.start))===today) || (S.active && isoDay(new Date(S.active.start))===today);
+  let msg = "";
+  if (!S.active && !checkedToday && now >= at(r.in)) msg = t("remMissIn");
+  else if (S.active && now >= new Date(at(r.out).getTime() + 30*60000)) msg = t("remMissOut");
+  el.innerHTML = msg ? `<div class="warnbox">${msg}</div>` : "";
+}
+function renderProtect(){
+  const lines = [];
+  if (isIOS() && !isStandalone()) lines.push(`<div class="warnbox">${t("addHome")}</div>`);
+  lines.push(`<p class="note">${t("lastBackup")}: <b>${S.lastBackup ? fmtDate(new Date(S.lastBackup)) : t("never")}</b>${S._persisted ? " · "+t("persistOn") : ""}</p>`);
+  $("protectInfo").innerHTML = lines.join("");
+  const due = countData(S) && (!S.lastBackup || Date.now() - new Date(S.lastBackup) > 7*86400000);
+  $("backupWarn").innerHTML = due ? `<div class="warnbox">${S.lastBackup ? t("backupDue") : t("backupNever")} <button class="ghost" id="goBackup">${t("saveFile")}</button></div>` : "";
+  if (due) $("goBackup").onclick = exportJson;
+}
+const t = k => (T[S.settings.lang]||T.es)[k] ?? k;
+const $ = id => document.getElementById(id);
+
+/* ---------------- Utilidades de fecha/hora ---------------- */
+const pad = n => String(n).padStart(2,"0");
+const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const isoDay  = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtDur  = (ms, sec) => { const neg = ms<0; ms=Math.abs(ms); const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
+  return (neg?"-":"") + (sec ? `${h}:${pad(m)}:${pad(s%60)}` : `${h}:${pad(m)}`); };
+const hoursDec = ms => (ms/3600000).toFixed(2);
+const startOfDay = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
+const startOfWeek = d => { const x=startOfDay(d); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); return x; }; // lunes
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+/* Calendar week ISO 8601 (semana de lunes a domingo; la CW1 contiene el primer jueves del año) */
+function isoWeek(d){
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(x.getUTCFullYear(),0,1));
+  return { year:x.getUTCFullYear(), week:Math.ceil(((x - y0)/86400000 + 1)/7) };
+}
+const cwLabel = d => { const w = isoWeek(d); return `CW${pad(w.week)}-${w.year}`; };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* Tiempo trabajado de un registro (o del turno activo) */
+function breakMs(r, now){
+  if (typeof r.breakMs === "number" && !r.breaks) return r.breakMs;
+  return (r.breaks||[]).reduce((a,b)=> a + ((b.end? new Date(b.end) : now) - new Date(b.start)), 0) + (r.breakMs||0);
+}
+function workedMs(r, now=new Date()){
+  const end = r.end ? new Date(r.end) : now;
+  return Math.max(0, end - new Date(r.start) - breakMs(r, now));
+}
+/* Total trabajado entre dos fechas (por fecha de entrada) */
+function totalBetween(from, to){
+  let ms = 0;
+  S.records.forEach(r => { const d=new Date(r.start); if(d>=from && d<to) ms += workedMs(r); });
+  if (S.active){ const d=new Date(S.active.start); if(d>=from && d<to) ms += workedMs(S.active); }
+  return ms;
+}
+
+/* ---------------- Ubicación (opcional) ---------------- */
+function getLoc(){
+  return new Promise(res => {
+    if (!S.settings.geo || !navigator.geolocation) return res(null);
+    toast(t("locating"));
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5), acc:Math.round(p.coords.accuracy)}),
+      () => res(null), {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+  });
+}
+const mapLink = l => l ? `https://maps.google.com/?q=${l.lat},${l.lng}` : "";
+
+/* ---------------- Checar entrada / salida / pausa ---------------- */
+async function onMain(){
+  if (!S.settings.name || !S.settings.userId){ toast(t("needSettings")); showTab("settings"); return; }
+  if (!S.active){
+    const now = new Date().toISOString();
+    S.active = { id:uid(), start:now, breaks:[], activity:$("fActivity").value, client:$("fClient").value.trim(),
+                 ref:$("fRef").value.trim(), notes:"", tz:Intl.DateTimeFormat().resolvedOptions().timeZone };
+    save(); renderClock();
+    const loc = await getLoc(); if (loc && S.active){ S.active.startLoc = loc; save(); }
+  } else {
+    const a = S.active, now = new Date().toISOString();
+    a.breaks.forEach(b => { if(!b.end) b.end = now; });
+    a.end = now; S.active = null;
+    S.records.push(a); save(); renderAll();
+    const loc = await getLoc(); if (loc){ a.endLoc = loc; save(); renderRecords(); }
+  }
+}
+function onPause(){
+  const a = S.active; if(!a) return;
+  const open = a.breaks.find(b=>!b.end), now = new Date().toISOString();
+  if (open) open.end = now; else a.breaks.push({start:now});
+  save(); renderClock();
+}
+
+/* ---------------- Render: Checador ---------------- */
+function renderClock(){
+  const a = S.active, onBreak = a && a.breaks.some(b=>!b.end);
+  const st = $("status");
+  st.className = "status" + (a ? (onBreak ? " pause" : " work") : "");
+  st.textContent = a ? (onBreak ? t("paused") : t("working")) : t("off");
+  $("mainBtn").textContent = a ? t("checkOut") : t("checkIn");
+  $("mainBtn").style.background = a ? "var(--danger)" : "";
+  $("startFields").style.display = a ? "none" : "";
+  $("activeBtns").style.display = a ? "flex" : "none";
+  $("pauseBtn").textContent = onBreak ? t("resume") : t("pause");
+  if (a){
+    const s = new Date(a.start);
+    $("since").textContent = `${t("since")} ${fmtTime(s)} · ${a.activity}${a.client? " · "+a.client : ""}`;
+  } else {
+    const last = S.records.slice().sort((x,y)=>new Date(y.end)-new Date(x.end))[0];
+    const r = rem();
+    $("since").textContent = `${t("mySched")}: ${r.in} – ${r.out}` + (last ? ` · ${t("lastOut")}: ${fmtDate(new Date(last.end))} ${fmtTime(new Date(last.end))}` : "");
+  }
+  tick();
+}
+function tick(){
+  const now = new Date(), a = S.active;
+  if (now.getSeconds() === 0) renderReminderWarn();
+  $("timer").textContent = a ? fmtDur(workedMs(a, now), true) : "0:00:00";
+  $("longWarn").innerHTML = a && (now - new Date(a.start) > 14*3600000) ? `<div class="warnbox">${t("longWarn")}</div>` : "";
+  const d0 = startOfDay(now), w0 = startOfWeek(now);
+  $("tToday").textContent = fmtDur(totalBetween(d0, addDays(d0,1)));
+  const wk = totalBetween(w0, addDays(w0,7));
+  $("tWeek").textContent = fmtDur(wk);
+  $("tOver").textContent = fmtDur(Math.max(0, wk - CFG.weeklyHours*3600000));
+}
+
+/* ---------------- Render: Registros ---------------- */
+function renderRecords(){
+  const list = S.records.slice().sort((a,b)=>new Date(b.start)-new Date(a.start));
+  if (!list.length){ $("recList").innerHTML = `<div class="empty">${t("noRecords")}</div>`; return; }
+  let html = "", curWeek = null;
+  list.forEach(r => {
+    const s = new Date(r.start), e = new Date(r.end), w = startOfWeek(s).getTime();
+    if (w !== curWeek){
+      curWeek = w;
+      const tot = S.records.filter(x => startOfWeek(new Date(x.start)).getTime()===w).reduce((a,x)=>a+workedMs(x),0);
+      html += `<div class="week"><span>${cwLabel(new Date(w))} · ${t("week")} ${fmtDate(new Date(w))}</span><span>${fmtDur(tot)} h</span></div>`;
+    }
+    const br = breakMs(r);
+    html += `<div class="rec" data-id="${r.id}">
+      <div class="d">
+        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${isEditable(r)?"":`<span class="tag lock">${t("locked")}</span>`}</div>
+        <div class="m">${fmtTime(s)} – ${fmtTime(e)}${br>=60000?` · ${t("pause").toLowerCase()} ${Math.round(br/60000)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
+      </div>
+      <div class="h">${fmtDur(workedMs(r))}</div></div>`;
+  });
+  $("recList").innerHTML = html;
+  document.querySelectorAll(".rec").forEach(el => el.onclick = () => openEdit(el.dataset.id));
+}
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- Editar / registro manual ---------------- */
+let editing = null; // {mode:'new'|'edit'|'active', rec}
+function fillActivities(sel){ sel.innerHTML = CFG.activities.map(a=>`<option>${esc(a)}</option>`).join(""); }
+function openEdit(id){
+  let mode, r;
+  if (id === "__new"){ mode="new"; const n=new Date(); const [h,m]=rem().in.split(":").map(Number); n.setHours(h,m,0,0);
+    r={start:n.toISOString(), end:null, breakMs:0, activity:CFG.activities[0], client:"", ref:"", notes:""}; }
+  else if (id === "__active"){ mode="active"; r=S.active; }
+  else { mode="edit"; r=S.records.find(x=>x.id===id); if(!r) return; }
+  editing = {mode, r};
+  $("editTitle").textContent = mode==="new" ? t("manualTitle") : mode==="active" ? t("activeTitle") : t("editTitle");
+  const s = new Date(r.start);
+  $("eDate").value = isoDay(s); $("eIn").value = fmtTime(s);
+  $("eOutWrap").style.visibility = mode==="active" ? "hidden" : "visible";
+  $("eOut").value = r.end ? fmtTime(new Date(r.end)) : "";
+  $("eBreak").value = Math.round(breakMs(r)/60000);
+  $("eBreak").disabled = mode==="active";
+  $("eActivity").value = r.activity; $("eClient").value = r.client||""; $("eRef").value = r.ref||""; $("eNotes").value = r.notes||"";
+  const locs = [];
+  if (r.startLoc) locs.push(`${t("locIn")}: <a href="${mapLink(r.startLoc)}" target="_blank">${t("map")}</a> (±${r.startLoc.acc} m)`);
+  if (r.endLoc)   locs.push(`${t("locOut")}: <a href="${mapLink(r.endLoc)}" target="_blank">${t("map")}</a> (±${r.endLoc.acc} m)`);
+  $("eLoc").innerHTML = locs.join("<br>");
+  // Registro manual: solo HOY o AYER. Registros existentes: su fecha no cambia.
+  const today = startOfDay(new Date()), yest = addDays(today,-1);
+  $("eDate").style.display = mode==="new" ? "none" : "";
+  $("eDaySel").style.display = mode==="new" ? "" : "none";
+  if (mode==="new") $("eDaySel").innerHTML =
+    `<option value="0">${t("today")} · ${fmtDate(today)}</option><option value="-1">${t("yesterday")} · ${fmtDate(yest)}</option>`;
+  // Solo se puede corregir el día de la checada y el día siguiente
+  const canEdit = mode!=="edit" || isEditable(r);
+  ["eIn","eOut","eBreak","eActivity","eClient","eRef","eNotes"].forEach(k => $(k).disabled = !canEdit || (k==="eBreak" && mode==="active"));
+  $("eSave").style.display = canEdit ? "" : "none";
+  $("eDelete").style.display = mode==="edit" && canEdit ? "" : "none";
+  $("eRule").innerHTML = canEdit ? t("editRule") : `<div class="warnbox">${t("editLocked")}</div>`;
+  $("editModal").classList.add("on");
+}
+/* Un registro se puede corregir el día de la checada y el día siguiente */
+const isEditable = r => startOfDay(new Date(r.start)) >= addDays(startOfDay(new Date()), -1);
+function saveEdit(){
+  const {mode, r} = editing;
+  if (mode==="edit" && !isEditable(r)) return toast(t("editLocked"));
+  // El día: hoy o ayer si es nuevo; si ya existe, siempre su día original
+  const base = mode==="new" ? addDays(new Date(), Math.max(-1, Math.min(0, +$("eDaySel").value||0))) : new Date(r.start);
+  const y = base.getFullYear(), mo = base.getMonth()+1, d = base.getDate();
+  const [hi,mi] = ($("eIn").value||"").split(":").map(Number);
+  if (!y || isNaN(hi)) return toast(t("invalid"));
+  const start = new Date(y, mo-1, d, hi, mi);
+  const upd = { activity:$("eActivity").value, client:$("eClient").value.trim(), ref:$("eRef").value.trim(), notes:$("eNotes").value.trim() };
+  if (mode === "active"){
+    if (start > new Date()) return toast(t("invalid"));
+    Object.assign(S.active, upd, {start:start.toISOString()});
+  } else {
+    const [ho,mn] = ($("eOut").value||"").split(":").map(Number);
+    if (isNaN(ho)) return toast(t("invalid"));
+    let end = new Date(y, mo-1, d, ho, mn);
+    if (end <= start){ end = addDays(end,1); toast(t("outBeforeIn")); }
+    if (end > new Date()) return toast(t("futureTime"));
+    const rec = mode==="new" ? {id:uid(), manual:true} : r;
+    const origStart = rec.start, origEnd = rec.end;
+    Object.assign(rec, upd, {start:start.toISOString(), end:end.toISOString(), breakMs:Math.max(0,(+$("eBreak").value||0)*60000)});
+    delete rec.breaks;
+    if (mode==="edit" && (origStart!==rec.start || origEnd!==rec.end)) rec.manual = true; // horas corregidas a mano
+    if (mode==="new") S.records.push(rec);
+  }
+  save(); closeEdit(); renderAll(); toast(t("saved"));
+}
+function deleteEdit(){
+  if (!isEditable(editing.r)) return toast(t("editLocked"));
+  if (!confirm(t("confirmDel")) || !confirm(t("confirmDel2"))) return;
+  S.records = S.records.filter(x => x.id !== editing.r.id);
+  save(); closeEdit(); renderAll(); toast(t("deleted"));
+}
+const closeEdit = () => { $("editModal").classList.remove("on"); editing = null; };
+
+/* ---------------- Reporte ---------------- */
+/* Lista de semanas: la actual más todas las que tienen registros, de la más reciente a la más antigua */
+function renderWeekOptions(){
+  const sel = $("rWeek"), keep = sel.value;
+  const weeks = new Set([startOfWeek(new Date()).getTime()]);
+  S.records.forEach(r => weeks.add(startOfWeek(new Date(r.start)).getTime()));
+  sel.innerHTML = [...weeks].sort((a,b)=>b-a).map(w => { const d = new Date(w);
+    const sh = x => fmtDate(x).slice(0,5);
+    return `<option value="${w}">${cwLabel(d)} · ${sh(d)} – ${sh(addDays(d,6))}</option>`; }).join("");
+  if (keep && [...sel.options].some(o=>o.value===keep)) sel.value = keep;
+}
+function reportData(){
+  const w = Number($("rWeek").value); if (!w) return null;
+  const from = new Date(w), until = addDays(from, 7);
+  const recs = S.records.filter(r => { const s=new Date(r.start); return s>=from && s<until; })
+                        .sort((a,b)=>new Date(a.start)-new Date(b.start));
+  const total = recs.reduce((a,r)=>a+workedMs(r),0);
+  const days = new Set(recs.map(r=>isoDay(new Date(r.start)))).size;
+  // Tiempo extra por semana: lo que pase de weeklyHours en cada semana
+  const perWeek = {}; recs.forEach(r => { const k=startOfWeek(new Date(r.start)).getTime(); perWeek[k]=(perWeek[k]||0)+workedMs(r); });
+  const extra = Object.values(perWeek).reduce((a,ms)=>a+Math.max(0, ms - CFG.weeklyHours*3600000),0);
+  return {from, to:addDays(from,6), cw:cwLabel(from), recs, total, days, extra};
+}
+function renderReport(){
+  renderWeekOptions();
+  const R = reportData(); if (!R){ $("rSummary").innerHTML=""; return; }
+  $("rRange").textContent = `${t("pdfPeriod")}: ${fmtDate(R.from)} – ${fmtDate(R.to)}`;
+  $("rSummary").innerHTML = `
+    <div class="kv"><span>${t("records")}</span><b>${R.recs.length}</b></div>
+    <div class="kv"><span>${t("days")}</span><b>${R.days}</b></div>
+    <div class="kv"><span>${t("totalHours")}</span><b>${fmtDur(R.total)} h</b></div>
+    <div class="kv"><span>${t("extra")} (> ${CFG.weeklyHours} h/${t("weekShort")})</span><b>${fmtDur(R.extra)} h</b></div>`;
+  $("pdfBtn").disabled = $("csvBtn").disabled = !R.recs.length;
+}
+const reportName = R => `${t("fileName")} ${reportNumber(R)}`;
+
+async function loadLogo(){
+  try{
+    const r = await fetch(CFG.logo, {cache:"no-store"}); if (!r.ok) return null;
+    const b = await r.blob();
+    const url = await new Promise(res => { const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b); });
+    const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+    return {url, w:img.width, h:img.height};
+  }catch(e){ return null; }
+}
+
+/* ---------------- PDF (mismo formato que el Reporte de Gastos) ----------------
+   Encabezado: caja redondeada con título | cuadrícula gris (área, depto., fecha,
+   versión, iniciales) | logo.  Debajo, línea gruesa, campos subrayados, tabla sin
+   líneas verticales, total centrado y tres firmas.                                  */
+const PDF_FORMAT = {
+  title:    "U4 VL ___ Timesheet",   // ← nombre del formato (pendiente)
+  area:     "U4",
+  dept:     "Administration",
+  date:     "04.12.2026",
+  version:  "V1.1",
+  initials: "PG"
+};
+
+/* Número de reporte según la calendar week: SR3-CW50-2026 */
+const reportNumber = R => `${S.settings.userId}-${R.cw}`;
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dmyDot = d => `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+
+let pdfBlob = null, pdfFileName = "";
+async function exportPdf(){
+  const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
+  if (!window.jspdf) return alert(t("noPdfLib"));
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14, R_ = W - M;
+  const logo = await loadLogo();
+  const repNo = reportNumber(R);
+  doc.setTextColor(0); doc.setDrawColor(0);
+
+  // ---- Encabezado ----
+  const hy = 12, hh = 16, titleW = 80, c1 = 24, c2 = 15, c3 = 15, gx = M + titleW, gw = c1 + c2 + c3, lx = gx + gw;
+  doc.setFillColor(225,225,225); doc.rect(gx, hy, gw, hh, "F");           // cuadrícula gris
+  doc.setLineWidth(0.25);
+  doc.line(gx, hy, gx, hy+hh); doc.line(lx, hy, lx, hy+hh);
+  doc.line(gx, hy+hh/2, lx, hy+hh/2);
+  doc.line(gx+c1, hy, gx+c1, hy+hh); doc.line(gx+c1+c2, hy+hh/2, gx+c1+c2, hy+hh);
+  doc.setLineWidth(0.5); doc.roundedRect(M, hy, R_-M, hh, 2, 2, "S");   // caja redondeada
+  doc.setFont("helvetica","bold"); doc.setFontSize(14);
+  doc.text(PDF_FORMAT.title, M+4, hy+hh/2+1.8);
+  doc.setFontSize(9.5);
+  doc.text(PDF_FORMAT.area, gx+c1/2, hy+5.2, {align:"center"});
+  doc.text(PDF_FORMAT.dept, gx+c1+(c2+c3)/2, hy+5.2, {align:"center"});
+  doc.setFont("helvetica","normal"); doc.setTextColor(60);
+  doc.text(PDF_FORMAT.date, gx+c1/2, hy+hh/2+5.2, {align:"center"});
+  doc.text(PDF_FORMAT.version, gx+c1+c2/2, hy+hh/2+5.2, {align:"center"});
+  doc.text(PDF_FORMAT.initials, gx+c1+c2+c3/2, hy+hh/2+5.2, {align:"center"});
+  doc.setTextColor(0);
+  if (logo){
+    const bw = R_-lx-6, bh = hh-4, k = Math.min(bw/logo.w, bh/logo.h), w = logo.w*k, h = logo.h*k;
+    doc.addImage(logo.url, "PNG", lx+(R_-lx-w)/2, hy+(hh-h)/2, w, h);
+  }
+  doc.setLineWidth(1); doc.line(M, hy+hh+2.5, R_, hy+hh+2.5);           // línea gruesa
+
+  // ---- Campos subrayados ----
+  const en = S.settings.lang === "en";
+  const L = en ? ["Name:","User ID:","Approver:"] : ["Nombre:","ID de usuario:","Aprobador:"];
+  const Rr = en ? ["Report:","Period:","Work week:"] : ["Reporte:","Periodo:","Semana laboral:"];
+  const left  = [S.settings.name, S.settings.userId, S.settings.approver||""];
+  const right = [repNo, `${R.cw.replace(/-\d+$/,"")} · ${dmyDot(R.from)} – ${dmyDot(R.to)}`, `${CFG.weeklyHours} h`];
+  let y = 46;
+  doc.setLineWidth(0.3);
+  for (let i=0;i<3;i++){
+    doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+    doc.text(L[i], M, y); doc.text(Rr[i], 118, y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(11);
+    doc.text(String(left[i]||""), 38, y-0.4); doc.text(String(right[i]||""), 140, y-0.4);
+    doc.line(38, y+2, 110, y+2); doc.line(140, y+2, R_, y+2);
+    y += 10;
+  }
+
+  // ---- Tabla ----
+  const head = [["#", en?"Date":"Fecha", en?"Day":"Día", t("activity"), en?"Client / Site":"Cliente / Sitio",
+                 t("in"), t("out"), t("pdfBreaks"), t("pdfHours"), t("notes")]];
+  const body = R.recs.map((r,i) => { const s=new Date(r.start), e=new Date(r.end);
+    return [pad(i+1), ymd(s), t("wd")[s.getDay()], r.activity + (r.manual?" *":""),
+      [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
+      Math.round(breakMs(r)/60000) + " min", fmtDur(workedMs(r)), r.notes||""]; });
+  doc.autoTable({ startY: y+2, head, body, theme:"plain", margin:{left:M, right:M},
+    styles:{font:"helvetica", fontSize:8.5, cellPadding:{top:1.6,bottom:1.6,left:1.2,right:1.2}, textColor:[17,17,17], valign:"top"},
+    headStyles:{fontStyle:"bold", fontSize:9},
+    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:19}, 2:{cellWidth:10}, 3:{cellWidth:24}, 4:{cellWidth:32},
+                  5:{cellWidth:13}, 6:{cellWidth:13}, 7:{cellWidth:14, halign:"right"}, 8:{cellWidth:13, halign:"right", fontStyle:"bold"}, 9:{}},
+    didDrawCell: d => { if (d.section==="head" && d.column.index===0){ doc.setLineWidth(0.4);
+      doc.line(M, d.cell.y+d.cell.height, R_, d.cell.y+d.cell.height); } } });
+  y = doc.lastAutoTable.finalY + 1;
+  if (y > H - 60){ doc.addPage(); y = 20; }
+
+  // ---- Totales ----
+  doc.setLineWidth(0.5); doc.line(M, y, R_, y);
+  y += 6;
+  doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
+  doc.text(en?"TOTAL":"TOTAL", M+38, y);
+  const brTot = R.recs.reduce((a,r)=>a+breakMs(r),0);
+  const hx = M + 7+19+10+24+32+13+13;                 // inicio columna Pausa
+  doc.text(Math.round(brTot/60000)+" min", hx+14-1.2, y, {align:"right"});
+  doc.text(fmtDur(R.total), hx+14+13-1.2, y, {align:"right"});
+  y += 9;
+  doc.setFontSize(12.5);
+  doc.text(`${en?"Total hours":"Horas totales"}: ${fmtDur(R.total)} h (${hoursDec(R.total)})`, W/2, y, {align:"center"});
+  y += 8;
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+  doc.text(en ? `Days worked: ${R.days}. Work week: ${CFG.weeklyHours} h. Overtime (above ${CFG.weeklyHours} h per week): ${fmtDur(R.extra)} h.`
+              : `Días trabajados: ${R.days}. Semana laboral: ${CFG.weeklyHours} h. Tiempo extra (más de ${CFG.weeklyHours} h por semana): ${fmtDur(R.extra)} h.`, M, y);
+  if (R.recs.some(r=>r.manual)){ y += 5;
+    doc.text(en ? "* Manually entered or corrected record." : "* Registro capturado o corregido manualmente.", M, y); }
+
+  // ---- Firmas ----
+  y = Math.max(y + 20, 0);
+  if (y > H - 20){ doc.addPage(); y = 30; }
+  const sw = (R_-M-2*12)/3;
+  const sig = en ? ["Employee signature", `Approved by: ${S.settings.approver||""}`, "Accounting personnel"]
+                 : ["Firma del empleado", `Aprobado por: ${S.settings.approver||""}`, "Contabilidad"];
+  doc.setLineWidth(0.5); doc.setFontSize(10);
+  sig.forEach((lbl,i) => { const x = M + i*(sw+12); doc.line(x, y, x+sw, y); doc.text(lbl, x, y+5.5); });
+
+  // ---- Pie de página ----
+  const n = doc.getNumberOfPages();
+  for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(120);
+    doc.text(`Checador v${APP_VERSION} · ${t("lastUpd")}: ${fmtDate(new Date(S.updated))} ${fmtTime(new Date(S.updated))}`, M, H-8);
+    doc.text(`${i}/${n}`, R_, H-8, {align:"right"}); doc.setTextColor(0); }
+
+  pdfFileName = `${t("fileName")} ${repNo}.pdf`;
+  pdfBlob = doc.output("blob");
+  $("pdfName").textContent = pdfFileName;
+  $("pdfFrame").src = URL.createObjectURL(pdfBlob);
+  $("pdfModal").classList.add("on");
+}
+
+/* Compartir o descargar un archivo (iOS: abre el menú Compartir) */
+async function shareFile(blob, name, type){
+  const file = new File([blob], name, {type});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:name}); return true; }catch(e){ if (e.name==="AbortError") return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); return true;
+}
+function exportCsv(){
+  const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Pausa_min","Horas","Horas_dec","Manual","Notas","Lat_E","Lng_E","Lat_S","Lng_S"]];
+  R.recs.forEach(r => { const s=new Date(r.start), e=new Date(r.end), w=workedMs(r);
+    rows.push([S.settings.name,S.settings.userId,fmtDate(s),r.activity,r.client,r.ref,fmtTime(s),fmtTime(e),Math.round(breakMs(r)/60000),
+      fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.notes,r.startLoc?.lat,r.startLoc?.lng,r.endLoc?.lat,r.endLoc?.lng]); });
+  const csv = "﻿" + rows.map(r=>r.map(q).join(",")).join("\r\n");
+  shareFile(new Blob([csv],{type:"text/csv"}), reportName(R)+".csv", "text/csv");
+}
+
+/* ---------------- Respaldo en archivo ---------------- */
+async function exportJson(){
+  const data = {app:"checador", version:APP_VERSION, exported:new Date().toISOString(), settings:S.settings, active:S.active, records:S.records};
+  const ok = await shareFile(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),
+    `Checador ${S.settings.userId||""} ${isoDay(new Date())}.json`.replace(/\s+/g," "), "application/json");
+  if (ok){ S.lastBackup = new Date().toISOString(); save(); renderProtect(); }
+}
+function importJson(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const d = JSON.parse(fr.result);
+      if (d.app !== "checador" || !Array.isArray(d.records)) throw 0;
+      const ids = new Set(S.records.map(r=>r.id)); let n = 0;
+      d.records.forEach(r => { if(!ids.has(r.id)){ S.records.push(r); n++; } });
+      if (!S.active && d.active) S.active = d.active;           // continuar turno abierto en este dispositivo
+      if (!S.settings.name) S.settings.name = d.settings?.name||"";
+      if (!S.settings.userId) S.settings.userId = d.settings?.userId||"";
+      save(); renderAll(); toast(t("imported") + n);
+    }catch(e){ alert(t("importBad")); }
+  };
+  fr.readAsText(file);
+}
+
+/* ---------------- Actualizaciones ---------------- */
+const cmpVer = (a,b) => { const x=a.split(".").map(Number), y=b.split(".").map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0);} return 0; };
+async function checkUpdates(){
+  try{
+    const r = await fetch("version.json?t="+Date.now(), {cache:"no-store"}); const v = await r.json();
+    if (cmpVer(v.version, APP_VERSION) > 0){
+      if (confirm(`${t("newVer")}${v.version}. ${t("reloadQ")}`)){
+        if (window.caches) (await caches.keys()).forEach(k=>caches.delete(k));
+        location.replace(location.pathname + "?v=" + v.version);
+      }
+    } else toast(t("upToDate"));
+  }catch(e){ toast(t("updErr")); }
+}
+
+/* ---------------- Ajustes ---------------- */
+function bindSettings(){
+  const s = S.settings;
+  $("sName").value = s.name; $("sUser").value = s.userId; $("sLang").value = s.lang;
+  $("sGeo").checked = !!s.geo; $("sColor").value = s.color || "#0f766e";
+  renderRemSettings();
+  $("remIn").onchange = e => { rem().in = e.target.value || REM_DEFAULT.in; save(); renderRemSettings(); renderReminderWarn(); };
+  $("remOut").onchange = e => { rem().out = e.target.value || REM_DEFAULT.out; save(); renderRemSettings(); renderReminderWarn(); };
+  $("remInApp").onchange = e => { rem().inApp = e.target.checked; save(); renderReminderWarn(); };
+  $("sApprover").value = s.approver || "";
+  $("sApprover").onchange = e => { s.approver = e.target.value.trim(); save(); };
+  $("sName").onchange = e => { s.name = e.target.value.trim(); save(); renderHeader(); };
+  $("sUser").onchange = e => { s.userId = e.target.value.trim().toUpperCase(); e.target.value = s.userId; save(); renderHeader(); };
+  $("sLang").onchange = e => { s.lang = e.target.value; save(); renderAll(); };
+  $("sColor").oninput = e => { s.color = e.target.value; applyColor(); save(); };
+  $("sGeo").onchange = e => {
+    s.geo = e.target.checked; save();
+    if (s.geo && navigator.geolocation) navigator.geolocation.getCurrentPosition(()=>{}, ()=>{ s.geo=false; e.target.checked=false; save(); });
+  };
+}
+const applyColor = () => { document.documentElement.style.setProperty("--accent", S.settings.color || "#0f766e"); };
+
+/* ---------------- General ---------------- */
+function applyTexts(){
+  document.documentElement.lang = S.settings.lang;
+  document.querySelectorAll("[data-i]").forEach(el => el.textContent = t(el.dataset.i));
+  document.title = t("appName");
+}
+function renderHeader(){ $("who").textContent = [S.settings.name, S.settings.userId].filter(Boolean).join(" · "); }
+function renderFooter(){
+  const u = S.updated ? new Date(S.updated) : null;
+  $("foot").textContent = `Checador v${APP_VERSION}` + (u ? ` · ${t("lastUpd")}: ${fmtDate(u)} ${fmtTime(u)}` : "");
+  $("vNow").textContent = APP_VERSION;
+  $("relNotes").innerHTML = Object.entries(RELEASE_NOTES).reverse()
+    .map(([v,n]) => `<p><b>v${v}</b> (${n.date}) — ${esc(n[S.settings.lang]||n.es)}</p>`).join("");
+}
+function renderClients(){
+  const set = [...new Set(S.records.map(r=>r.client).filter(Boolean))].slice(-30);
+  $("clientList").innerHTML = set.map(c=>`<option value="${esc(c)}">`).join("");
+}
+function renderAll(){ applyTexts(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); }
+function showTab(name){
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id==="tab-"+name));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===name));
+  if (name==="report") renderReport();
+  window.scrollTo(0,0);
+}
+let toastT; function toast(msg){ const el=$("toast"); el.textContent=msg; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),2600); }
+
+/* ---------------- Inicio ---------------- */
+fillActivities($("fActivity")); fillActivities($("eActivity"));
+const lastRec = S.records[S.records.length-1];
+if (lastRec){ $("fActivity").value = lastRec.activity; $("fClient").value = lastRec.client||""; }
+applyColor(); bindSettings();
+renderReport();
+renderAll();
+protectData();
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("mainBtn").onclick = onMain;
+$("pauseBtn").onclick = onPause;
+$("editActiveBtn").onclick = () => openEdit("__active");
+$("addManualBtn").onclick = () => openEdit("__new");
+$("eSave").onclick = saveEdit; $("eCancel").onclick = closeEdit; $("eDelete").onclick = deleteEdit;
+$("rWeek").onchange = renderReport;
+$("pdfBtn").onclick = exportPdf; $("csvBtn").onclick = exportCsv;
+$("pdfShare").onclick = () => pdfBlob && shareFile(pdfBlob, pdfFileName, "application/pdf");
+$("pdfClose").onclick = () => $("pdfModal").classList.remove("on");
+$("exportJsonBtn").onclick = exportJson;
+$("importJsonBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value=""; };
+$("updBtn").onclick = checkUpdates;
+$("remCalBtn").onclick = addRemindersToCalendar;
+$("wipeBtn").onclick = () => { if (confirm(t("confirmWipe")) && confirm(t("confirmWipe2"))){ S.records=[]; S.active=null; save(); renderAll(); } };
+
+setInterval(tick, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) renderAll(); });
+</script>
+</body>
+</html>
