@@ -355,9 +355,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.17.1";
 const RELEASE_NOTES = {
-  "1.17.0": {date:"2026-12-15", es:"El PDF incluye campos de firma digital para Adobe Acrobat (empleado, aprobador y contabilidad): se firman con un certificado / Digital ID.",
+  "1.17.1": {date:"2026-12-15", es:"En el PDF, la tercera firma ahora es de RH (antes Contabilidad).",
+            en:"In the PDF, the third signature is now HR (formerly Accounting)."},
+  "1.17.0": {date:"2026-12-15", es:"El PDF incluye campos de firma digital para Adobe Acrobat (empleado, aprobador y RH): se firman con un certificado / Digital ID.",
             en:"The PDF includes digital signature fields for Adobe Acrobat (employee, approver and accounting), signed with a certificate / Digital ID."},
   "1.16.2": {date:"2026-12-15", es:"Corrección: al deslizar en una ventana abierta (detalle de checada, PDF, pasos) ahora se mueve la ventana y no el fondo. Los mapas se mueven con dos dedos para no estorbar al desplazarse. Tocar fuera de la ventana la cierra.",
             en:"Fix: swiping in an open window (record details, PDF, steps) now scrolls the window, not the background. Maps move with two fingers so they don’t get in the way while scrolling. Tapping outside the window closes it."},
@@ -1157,10 +1159,10 @@ async function exportPdf(){
   y = y + 28;                                         // espacio para el recuadro de firma digital
   if (y > H - 20){ doc.addPage(); y = 40; }
   const sw = (R_-M-2*12)/3, sigH = 18;
-  const sig = en ? ["Employee signature", `Approved by: ${S.settings.approver||""}`, "Accounting personnel"]
-                 : ["Firma del empleado", `Aprobado por: ${S.settings.approver||""}`, "Contabilidad"];
+  const sig = en ? ["Employee signature", `Approved by: ${S.settings.approver||""}`, "HR"]
+                 : ["Firma del empleado", `Aprobado por: ${S.settings.approver||""}`, "RH"];
   doc.setLineWidth(0.5); doc.setFontSize(10);
-  const sigNames = ["Firma_Empleado", "Firma_Aprobador", "Firma_Contabilidad"];
+  const sigNames = ["Firma_Empleado", "Firma_Aprobador", "Firma_RH"];
   const sigBoxes = [];
   sig.forEach((lbl,i) => { const x = M + i*(sw+12); doc.line(x, y, x+sw, y); doc.text(lbl, x, y+5.5);
     sigBoxes.push({name:sigNames[i], label:lbl, page:doc.getNumberOfPages(), x, y:y-sigH-0.5, w:sw, h:sigH});
