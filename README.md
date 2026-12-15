@@ -9,6 +9,7 @@ App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la 
   - `adminCodeHash`: huella SHA-256 del código de administrador (desbloquea nombre e ID). Para cambiar el código abre `hash.html` en el sitio, escribe el código nuevo y pega el resultado aquí.
   - `requireBiometric`: `true` para exigir Face ID / huella al checar.
 - `hash.html` — generador de la huella del código de administrador.
+- `sw.js`, `manifest.webmanifest`, íconos — permiten que la app funcione sin internet y se instale como app. No hay que editarlos: la copia sin conexión se renueva sola con cada versión.
 - `version.json` — versión publicada; el botón "Buscar actualizaciones" la compara con la instalada.
 - `logo.png` — (opcional) logo para la esquina del PDF.
 

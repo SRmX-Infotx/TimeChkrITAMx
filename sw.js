@@ -1,0 +1,95 @@
+/* ============================================================
+   sw.js — Time Registry sin conexión
+   Guarda en el dispositivo la app y todas sus herramientas para que
+   abra y funcione sin internet (registros, PDF, firma, vista previa).
+   - App (index.html, config.js…): red primero (3 s); sin red → copia guardada.
+   - Librerías de cdnjs: copia guardada primero (no cambian).
+   - Mapas (OpenStreetMap): se guardan los que ya se vieron.
+   - version.json: siempre de la red (para buscar actualizaciones).
+   La versión llega en la dirección (sw.js?v=1.22.0): con cada versión nueva de la app
+   se renueva sola la copia guardada. No hay que editar este archivo.
+   ============================================================ */
+const CACHE = "time-registry-" + (new URL(location.href).searchParams.get("v") || "0");
+const TILES = "time-registry-tiles";
+const APP = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.png"];
+const LIBS = [
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+];
+
+self.addEventListener("install", e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // Uno por uno: si alguno falla (p. ej. no hay logo.png) los demás se guardan igual
+    await Promise.all([...APP, ...LIBS].map(async url => {
+      try{ const r = await fetch(url, {cache:"reload", mode: url.startsWith("http") ? "cors" : "same-origin"});
+           if (r.ok) await c.put(url, r); }catch(err){}
+    }));
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== CACHE && k !== TILES) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  // Buscar actualizaciones: siempre de la red
+  if (url.pathname.endsWith("version.json")) return;
+
+  // Mapas: guardar los que se ven (máx. ~400 imágenes)
+  if (url.hostname.endsWith("tile.openstreetmap.org")){
+    e.respondWith((async () => {
+      const c = await caches.open(TILES), hit = await c.match(req);
+      if (hit) return hit;
+      try{ const r = await fetch(req); if (r.ok || r.type === "opaque"){ c.put(req, r.clone());
+             c.keys().then(ks => { if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => c.delete(k)); }); }
+           return r; }
+      catch(err){ return new Response("", {status:504}); }
+    })());
+    return;
+  }
+
+  // Librerías: copia guardada primero
+  if (url.hostname === "cdnjs.cloudflare.com"){
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      const hit = await c.match(req.url);
+      if (hit) return hit;
+      const r = await fetch(req);
+      if (r.ok) c.put(req.url, r.clone());
+      return r;
+    })());
+    return;
+  }
+
+  // La app: red primero (máx. 3 s) y, si no hay red, la copia guardada
+  if (url.origin === location.origin){
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      const key = req.mode === "navigate" ? "index.html" : url.pathname.replace(/^.*\//, "") || "index.html";
+      try{
+        const r = await Promise.race([fetch(req), timeout(3000)]);
+        if (r.ok) c.put(req.mode === "navigate" ? "index.html" : req.url.split("?")[0], r.clone());
+        return r;
+      }catch(err){
+        return (await c.match(req.url.split("?")[0])) || (await c.match(key)) || (await c.match("index.html")) ||
+               new Response("Sin conexión", {status:503, headers:{"Content-Type":"text/plain; charset=utf-8"}});
+      }
+    })());
+  }
+});
