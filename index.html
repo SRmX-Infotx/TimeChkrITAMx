@@ -90,7 +90,20 @@ button:disabled{opacity:.45}
 .today b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .today span{font-size:12px;color:var(--muted)}
 /* Registros */
-.week{margin:18px 0 6px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600}
+.mhead{margin:18px 2px 8px;display:flex;justify-content:space-between;font-size:16px;font-weight:700}
+.mhead span{font-variant-numeric:tabular-nums}
+details.grp{margin-bottom:8px}
+details.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;
+  border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--muted)}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
+details.grp[open]>summary::before{transform:rotate(45deg)}
+details.grp>summary span:first-child{flex:1;min-width:0}
+details.grp>summary b{color:var(--text);font-variant-numeric:tabular-nums}
+details.grp .cnt{font-size:12px;font-weight:600;background:var(--btn);border-radius:99px;padding:1px 8px}
+details.grp[open]>summary{margin-bottom:8px}
+details.mo>summary{font-size:16px;color:var(--text);min-height:50px}
+details.mo .moin{padding-left:10px;border-left:2px solid var(--line);margin-left:6px}
 .rec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center}
 .rec .d{flex:1;min-width:0}
 .rec .t{font-weight:600}
@@ -362,8 +375,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.20.0";
+const APP_VERSION = "1.21.1";
 const RELEASE_NOTES = {
+  "1.21.1": {date:"2026-12-15", es:"Los registros se agrupan por mes según la CW: cada semana queda completa en un solo mes (el mes de su jueves, regla ISO), sin partirse entre dos meses.",
+            en:"Records are grouped by month according to the CW: each week stays whole in one month (the month of its Thursday, ISO rule), never split across two months."},
+  "1.21.0": {date:"2026-12-15", es:"Registros organizados: las semanas del mes en curso se pueden abrir y cerrar (la semana actual abierta), y cada mes completado se agrupa en un solo bloque con su total.",
+            en:"Organized records: weeks of the current month can be expanded and collapsed (current week open), and each completed month is grouped into one block with its total."},
   "1.20.0": {date:"2026-12-15", es:"La app ahora se llama Time Registry (antes Timesheet). Los registros, ajustes y respaldos siguen funcionando igual. Además, la revisión automática de actualizaciones también se hace al volver a la app desde segundo plano, no solo al abrirla desde cero.",
             en:"The app is now called Time Registry (formerly Timesheet); records, settings and backups keep working. Also, the automatic update check runs when returning to the app from the background, not only when opening it from scratch."},
   "1.19.0": {date:"2026-12-15", es:"Revisión automática de actualizaciones 5 segundos después de abrir la app: si hay una versión nueva aparece una barra con “Actualizar”.",
@@ -864,26 +881,57 @@ function tick(){
 }
 
 /* ---------------- Render: Registros ---------------- */
-function renderRecords(){
-  const list = S.records.slice().sort((a,b)=>new Date(b.start)-new Date(a.start));
-  if (!list.length){ $("recList").innerHTML = `<div class="empty">${t("noRecords")}</div>`; return; }
-  let html = "", curWeek = null;
-  list.forEach(r => {
-    const s = new Date(r.start), e = new Date(r.end), w = startOfWeek(s).getTime();
-    if (w !== curWeek){
-      curWeek = w;
-      const tot = S.records.filter(x => startOfWeek(new Date(x.start)).getTime()===w).reduce((a,x)=>a+workedMs(x),0);
-      html += `<div class="week"><span>${cwLabel(new Date(w))} · ${t("week")} ${fmtDate(new Date(w))}</span><span>${fmtDur(tot)} h</span></div>`;
-    }
-    const bp = breakParts(r);
-    html += `<div class="rec" data-id="${r.id}">
+/* Registros agrupados:
+   - Mes en curso: sus semanas (CW) como grupos colapsables; la semana actual abierta.
+   - Meses ya completados: un bloque por mes (cerrado), y dentro sus semanas colapsables.
+   Cada CW pertenece completa a un solo mes: el mes de su jueves (regla ISO 8601, la misma de las CW).
+   Qué grupos están abiertos se recuerda mientras la app está abierta. */
+const openGroups = new Set(), seenGroups = new Set();
+function recHTML(r){
+  const s = new Date(r.start), e = new Date(r.end), bp = breakParts(r);
+  return `<div class="rec" data-id="${r.id}">
       <div class="d">
         <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${(r.startLoc||r.endLoc)?`<span class="tag">${t("hasLoc")}</span>`:""}</div>
         <div class="m">${fmtTime(s)} – ${fmtTime(e)}${mins(bp.meal)?` · ${t("meal").toLowerCase()} ${mins(bp.meal)} min`:""}${mins(bp.rest)?` · ${t("rest").toLowerCase()} ${mins(bp.rest)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
       </div>
       <div class="h">${fmtDur(workedMs(r))}</div></div>`;
+}
+const sumH = rs => fmtDur(rs.reduce((a,x)=>a+workedMs(x),0));
+function isOpen(key, def){ if (!seenGroups.has(key)){ seenGroups.add(key); if (def) openGroups.add(key); } return openGroups.has(key); }
+function weeksHTML(recs, curWeekKey){
+  const byW = new Map();
+  recs.forEach(r => { const w = startOfWeek(new Date(r.start)).getTime(); (byW.get(w) || byW.set(w,[]).get(w)).push(r); });
+  return [...byW.entries()].sort((a,b)=>b[0]-a[0]).map(([w, rs]) => {
+    const key = "w" + w;
+    return `<details class="grp wk" data-key="${key}" ${isOpen(key, w===curWeekKey)?"open":""}>
+      <summary><span>${cwLabel(new Date(w)).replace(/-\d+$/,"")} · ${fmtDate(new Date(w)).slice(0,5)} – ${fmtDate(addDays(new Date(w),6)).slice(0,5)}</span><span class="cnt">${rs.length}</span><b>${sumH(rs)} h</b></summary>
+      ${rs.map(recHTML).join("")}</details>`;
+  }).join("");
+}
+function renderRecords(){
+  const list = S.records.slice().sort((a,b)=>new Date(b.start)-new Date(a.start));
+  if (!list.length){ $("recList").innerHTML = `<div class="empty">${t("noRecords")}</div>`; return; }
+  const now = new Date(), curWeek = startOfWeek(now).getTime(), curMonth = isoDay(addDays(new Date(curWeek), 3)).slice(0,7);
+  const byM = new Map();
+  const cwMonth = d => isoDay(addDays(startOfWeek(d), 3)).slice(0,7);      // mes del jueves de esa CW
+  list.forEach(r => { const m = cwMonth(new Date(r.start)); (byM.get(m) || byM.set(m,[]).get(m)).push(r); });
+  const fmtMonth = m => { const [y,mo] = m.split("-").map(Number);
+    const txt = new Intl.DateTimeFormat(S.settings.lang==="en"?"en":"es", {month:"long", year:"numeric"}).format(new Date(y, mo-1, 1));
+    return (txt.charAt(0).toUpperCase() + txt.slice(1)).replace(" de ", " "); };
+  let html = "";
+  [...byM.entries()].sort((a,b)=> b[0].localeCompare(a[0])).forEach(([m, rs]) => {
+    if (m >= curMonth){                                   // mes en curso: semanas directamente
+      html += `<div class="mhead">${fmtMonth(m)} <span>${sumH(rs)} h</span></div>` + weeksHTML(rs, curWeek);
+    } else {                                              // mes completado: un bloque por mes
+      const key = "m" + m;
+      html += `<details class="grp mo" data-key="${key}" ${isOpen(key,false)?"open":""}>
+        <summary><span>${fmtMonth(m)}</span><span class="cnt">${rs.length}</span><b>${sumH(rs)} h</b></summary>
+        <div class="moin">${weeksHTML(rs, curWeek)}</div></details>`;
+    }
   });
   $("recList").innerHTML = html;
+  document.querySelectorAll("#recList details.grp").forEach(d => d.addEventListener("toggle", () => {
+    d.open ? openGroups.add(d.dataset.key) : openGroups.delete(d.dataset.key); }));
   document.querySelectorAll(".rec").forEach(el => el.onclick = () => openEdit(el.dataset.id));
 }
 const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
