@@ -217,10 +217,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
         <div id="relNotes" class="note"></div>
       </details>
     </div>
-    <div class="card">
-      <h2 data-i="danger">Zona de riesgo</h2>
-      <button class="danger" id="wipeBtn" data-i="wipe">Borrar todos los registros</button>
-    </div>
     <footer id="foot"></footer>
   </section>
 </main>
@@ -275,8 +271,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.7.3";
+const APP_VERSION = "1.7.4";
 const RELEASE_NOTES = {
+  "1.7.4": {date:"2026-12-15", es:"Se quitó la “Zona de riesgo”: ya no existe la opción de borrar todos los registros.",
+            en:"The “Danger zone” was removed: there is no longer an option to delete all records."},
   "1.7.3": {date:"2026-12-15", es:"Las notas de versión en Ajustes quedan colapsadas; se abren al tocar “Notas de versión”.",
             en:"Release notes in Settings are collapsed; tap “Release notes” to open them."},
   "1.7.2": {date:"2026-12-15", es:"Corrección de diseño en iPad/iPhone: los campos de hora, fecha, listas y color quedan alineados y dentro del margen.",
@@ -321,7 +319,7 @@ const T = {
   geoNote:"La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.",color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar archivo",openFile:"Abrir archivo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
-  danger:"Zona de riesgo",wipe:"Borrar todos los registros",nClock:"Checar",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
+  nClock:"Checar",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
   date:"Fecha",breakMin:"Pausa (min)",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",delete:"Eliminar registro",
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",paused:"En pausa",checkIn:"Checar entrada",checkOut:"Checar salida",
@@ -332,7 +330,7 @@ const T = {
   days:"Días trabajados",totalHours:"Horas totales",standard:"Jornada estándar",extra:"Tiempo extra",records:"Registros",
   needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",saved:"Guardado",deleted:"Registro eliminado",
   confirmDel:"¿Eliminar este registro?",confirmDel2:"Esta acción no se puede deshacer. ¿Confirmas?",
-  confirmWipe:"¿Borrar TODOS los registros de este dispositivo?",confirmWipe2:"Se perderán definitivamente. Guarda un archivo de respaldo antes. ¿Continuar?",
+  
   outBeforeIn:"La salida es anterior a la entrada: se tomará como día siguiente.",invalid:"Revisa la fecha y las horas.",
   imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido del Checador.",
   upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
@@ -349,7 +347,7 @@ const T = {
   geoNote:"Location is only stored on this device and shown in the report for reference.",color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save file",openFile:"Open file",version:"Version",installed:"Installed",checkUpd:"Check for updates",
-  danger:"Danger zone",wipe:"Delete all records",nClock:"Clock",nRecords:"Records",nReport:"Report",nSettings:"Settings",
+  nClock:"Clock",nRecords:"Records",nReport:"Report",nSettings:"Settings",
   date:"Date",breakMin:"Break (min)",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",delete:"Delete record",
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",paused:"On break",checkIn:"Clock in",checkOut:"Clock out",
@@ -360,7 +358,7 @@ const T = {
   days:"Days worked",totalHours:"Total hours",standard:"Standard hours",extra:"Overtime",records:"Records",
   needSettings:"First enter your name and user ID in Settings.",saved:"Saved",deleted:"Record deleted",
   confirmDel:"Delete this record?",confirmDel2:"This cannot be undone. Confirm?",
-  confirmWipe:"Delete ALL records on this device?",confirmWipe2:"They will be lost for good. Save a backup file first. Continue?",
+  
   outBeforeIn:"Clock-out is before clock-in: it will be taken as the next day.",invalid:"Check the date and times.",
   imported:"Records imported: ",importBad:"This file is not a valid Time Clock backup.",
   upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
@@ -1014,7 +1012,6 @@ $("importJsonBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value=""; };
 $("updBtn").onclick = checkUpdates;
 $("remCalBtn").onclick = addRemindersToCalendar;
-$("wipeBtn").onclick = () => { if (confirm(t("confirmWipe")) && confirm(t("confirmWipe2"))){ S.records=[]; S.active=null; save(); renderAll(); } };
 
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) renderAll(); });
