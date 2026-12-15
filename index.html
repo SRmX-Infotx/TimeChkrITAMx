@@ -146,6 +146,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <span class="status" id="status"></span>
       <div class="timer" id="timer">0:00:00</div>
       <div class="sub" id="since"></div>
+      <div class="sub" id="breakInfo"></div>
       <div id="longWarn"></div>
       <div id="remWarn"></div>
       <div id="backupWarn"></div>
@@ -160,9 +161,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       </div>
 
       <button class="pri bigbtn" id="mainBtn"></button>
-      <div class="btns" id="activeBtns" style="display:none">
-        <button id="pauseBtn" style="flex:1"></button>
-        <button id="editActiveBtn" style="flex:1" data-i="editActive">Editar</button>
+      <div id="activeBtns" style="display:none">
+        <div class="btns">
+          <button id="mealBtn" style="flex:1"></button>
+          <button id="restBtn" style="flex:1"></button>
+        </div>
+        <div class="btns"><button id="editActiveBtn" class="ghost" style="width:100%" data-i="editActive">Editar</button></div>
       </div>
     </div>
 
@@ -264,7 +268,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </main>
 
 <nav>
-  <button class="on" data-tab="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i="nClock">Checar</span></button>
+  <button class="on" data-tab="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i="nClock">Tiempo</span></button>
   <button data-tab="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i="nRecords">Registros</span></button>
   <button data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6M9 18h6"/></svg><span data-i="nReport">Reporte</span></button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="nSettings">Ajustes</span></button>
@@ -275,7 +279,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
   <h3 id="editTitle"></h3>
   <div class="row">
     <div><label data-i="date">Fecha</label><input type="date" id="eDate" disabled><select id="eDaySel" style="display:none"></select></div>
-    <div><label data-i="breakMin">Pausa (min)</label><input type="number" id="eBreak" min="0" step="5" inputmode="numeric"></div>
+    <div><label data-i="mealMin">Comida (min)</label><input type="number" id="eMeal" min="0" step="5" inputmode="numeric"></div>
+    <div><label data-i="restMin">Descansos (min)</label><input type="number" id="eRest" min="0" step="5" inputmode="numeric"></div>
   </div>
   <div class="row">
     <div><label data-i="in">Entrada</label><input type="time" id="eIn"></div>
@@ -313,8 +318,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.11.0";
 const RELEASE_NOTES = {
+  "1.11.0": {date:"2026-12-15", es:"Comida y descansos por separado: botones “Comida” y “Descanso” durante el turno, campos separados al editar, y columnas Comida / Descanso en el PDF y el CSV. No cuentan como tiempo trabajado. La pestaña “Checar” ahora se llama “Tiempo”.",
+            en:"Lunch and breaks tracked separately: “Lunch” and “Break” buttons during the shift, separate fields when editing, and Lunch / Break columns in the PDF and CSV. They don’t count as worked time. The “Clock” tab is now called “Time”."},
   "1.10.0": {date:"2026-12-15", es:"Modo oscuro: en Ajustes → Tema se elige Automático (como el dispositivo), Claro u Oscuro.",
             en:"Dark mode: in Settings → Theme choose Automatic (like the device), Light or Dark."},
   "1.9.0": {date:"2026-12-15", es:"La app ahora se llama Timesheet (antes Checador). Los registros, ajustes y respaldos anteriores siguen funcionando igual.",
@@ -367,14 +374,14 @@ const T = {
   geoNote:"La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.",color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar archivo",openFile:"Abrir archivo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
-  nClock:"Checar",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
+  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
   date:"Fecha",breakMin:"Pausa (min)",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",delete:"Eliminar registro",
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",paused:"En pausa",checkIn:"Checar entrada",checkOut:"Checar salida",
   pause:"Pausa",resume:"Reanudar",since:"Desde las",lastOut:"Última salida",
   longWarn:"Llevas más de 14 h en turno. ¿Olvidaste checar salida? Usa “Editar” para corregir la hora.",
   editTitle:"Editar registro",manualTitle:"Registro manual",activeTitle:"Turno en curso",
-  noRecords:"Aún no hay registros. Checa tu entrada en la pestaña Checar.",week:"Semana del",
+  noRecords:"Aún no hay registros. Checa tu entrada en la pestaña Tiempo.",week:"Semana del",
   days:"Días trabajados",totalHours:"Horas totales",standard:"Jornada estándar",extra:"Tiempo extra",records:"Registros",
   needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",saved:"Guardado",deleted:"Registro eliminado",
   confirmDel:"¿Eliminar este registro?",confirmDel2:"Esta acción no se puede deshacer. ¿Confirmas?",
@@ -386,7 +393,7 @@ const T = {
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
   sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+  weekShort:"sem",breaksTooLong:"La comida y los descansos no pueden durar más que el turno.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
  en:{appName:"Timesheet",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
   period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
@@ -395,14 +402,14 @@ const T = {
   geoNote:"Location is only stored on this device and shown in the report for reference.",color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save file",openFile:"Open file",version:"Version",installed:"Installed",checkUpd:"Check for updates",
-  nClock:"Clock",nRecords:"Records",nReport:"Report",nSettings:"Settings",
+  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",
   date:"Date",breakMin:"Break (min)",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",delete:"Delete record",
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",paused:"On break",checkIn:"Clock in",checkOut:"Clock out",
   pause:"Break",resume:"Resume",since:"Since",lastOut:"Last clock-out",
   longWarn:"You've been on shift for more than 14 h. Forgot to clock out? Use “Edit” to fix the time.",
   editTitle:"Edit record",manualTitle:"Manual record",activeTitle:"Current shift",
-  noRecords:"No records yet. Clock in on the Clock tab.",week:"Week of",
+  noRecords:"No records yet. Clock in on the Time tab.",week:"Week of",
   days:"Days worked",totalHours:"Total hours",standard:"Standard hours",extra:"Overtime",records:"Records",
   needSettings:"First enter your name and user ID in Settings.",saved:"Saved",deleted:"Record deleted",
   confirmDel:"Delete this record?",confirmDel2:"This cannot be undone. Confirm?",
@@ -414,7 +421,7 @@ const T = {
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
   sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",breaksTooLong:"Lunch and breaks can’t be longer than the shift.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -553,7 +560,7 @@ const pad = n => String(n).padStart(2,"0");
 const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
 const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const isoDay  = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const fmtDur  = (ms, sec) => { const neg = ms<0; ms=Math.abs(ms); const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
+const fmtDur  = (ms, sec) => { const neg = ms<0; ms=Math.abs(ms); if (!sec) ms = Math.round(ms/60000)*60000; /* h:mm redondeado al minuto */ const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
   return (neg?"-":"") + (sec ? `${h}:${pad(m)}:${pad(s%60)}` : `${h}:${pad(m)}`); };
 const hoursDec = ms => (ms/3600000).toFixed(2);
 const startOfDay = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
@@ -570,10 +577,18 @@ const cwLabel = d => { const w = isoWeek(d); return `CW${pad(w.week)}-${w.year}`
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* Tiempo trabajado de un registro (o del turno activo) */
-function breakMs(r, now){
-  if (typeof r.breakMs === "number" && !r.breaks) return r.breakMs;
-  return (r.breaks||[]).reduce((a,b)=> a + ((b.end? new Date(b.end) : now) - new Date(b.start)), 0) + (r.breakMs||0);
+/* Comida y descansos de un registro (ms).
+   - Turno con botones: lista r.breaks con type "meal" o "rest" (las pausas antiguas sin tipo cuentan como descanso).
+   - Registro editado/manual: r.mealMs y r.restMs.  - Versiones anteriores: r.breakMs (cuenta como descanso). */
+function breakParts(r, now=new Date()){
+  let meal = r.mealMs||0, rest = r.restMs||0;
+  (r.breaks||[]).forEach(b => { const ms = (b.end? new Date(b.end) : now) - new Date(b.start);
+    if (b.type==="meal") meal += ms; else rest += ms; });
+  if (typeof r.breakMs==="number" && r.mealMs==null && r.restMs==null) rest += r.breakMs;
+  return {meal, rest};
 }
+function breakMs(r, now){ const p = breakParts(r, now); return p.meal + p.rest; }
+const mins = ms => Math.round(ms/60000);
 function workedMs(r, now=new Date()){
   const end = r.end ? new Date(r.end) : now;
   return Math.max(0, end - new Date(r.start) - breakMs(r, now));
@@ -615,24 +630,31 @@ async function onMain(){
     const loc = await getLoc(); if (loc){ a.endLoc = loc; save(); renderRecords(); }
   }
 }
-function onPause(){
+/* Iniciar o terminar la comida ("meal") o un descanso ("rest") */
+function onBreak(type){
   const a = S.active; if(!a) return;
   const open = a.breaks.find(b=>!b.end), now = new Date().toISOString();
-  if (open) open.end = now; else a.breaks.push({start:now});
+  if (open) open.end = now;                       // terminar la que esté abierta
+  else a.breaks.push({start:now, type});
   save(); renderClock();
 }
 
 /* ---------------- Render: Timesheet ---------------- */
 function renderClock(){
-  const a = S.active, onBreak = a && a.breaks.some(b=>!b.end);
+  const a = S.active, open = a && a.breaks.find(b=>!b.end), onBreak = !!open;
   const st = $("status");
   st.className = "status" + (a ? (onBreak ? " pause" : " work") : "");
-  st.textContent = a ? (onBreak ? t("paused") : t("working")) : t("off");
+  st.textContent = a ? (onBreak ? (open.type==="meal" ? t("onMeal") : t("onRest")) : t("working")) : t("off");
   $("mainBtn").textContent = a ? t("checkOut") : t("checkIn");
   $("mainBtn").style.background = a ? "var(--dangerbtn)" : "";
   $("startFields").style.display = a ? "none" : "";
-  $("activeBtns").style.display = a ? "flex" : "none";
-  $("pauseBtn").textContent = onBreak ? t("resume") : t("pause");
+  $("activeBtns").style.display = a ? "block" : "none";
+  $("mealBtn").textContent = open && open.type==="meal" ? t("endMeal") : t("meal");
+  $("restBtn").textContent = open && open.type!=="meal" ? t("endRest") : t("rest");
+  $("mealBtn").disabled = onBreak && open.type!=="meal";
+  $("restBtn").disabled = onBreak && open.type==="meal";
+  $("mealBtn").className = open && open.type==="meal" ? "pri" : "";
+  $("restBtn").className = open && open.type!=="meal" ? "pri" : "";
   if (a){
     const s = new Date(a.start);
     $("since").textContent = `${t("since")} ${fmtTime(s)} · ${a.activity}${a.client? " · "+a.client : ""}`;
@@ -648,6 +670,9 @@ function tick(){
   const now = new Date(), a = S.active;
   if (now.getSeconds() === 0) renderReminderWarn();
   $("timer").textContent = a ? fmtDur(workedMs(a, now), true) : "0:00:00";
+  if (a){ const p = breakParts(a, now), parts = [];
+    if (p.meal) parts.push(`${t("meal")} ${fmtDur(p.meal)}`); if (p.rest) parts.push(`${t("rest")} ${fmtDur(p.rest)}`);
+    $("breakInfo").textContent = parts.join(" · "); } else $("breakInfo").textContent = "";
   $("longWarn").innerHTML = a && (now - new Date(a.start) > 14*3600000) ? `<div class="warnbox">${t("longWarn")}</div>` : "";
   const d0 = startOfDay(now), w0 = startOfWeek(now);
   $("tToday").textContent = fmtDur(totalBetween(d0, addDays(d0,1)));
@@ -668,11 +693,11 @@ function renderRecords(){
       const tot = S.records.filter(x => startOfWeek(new Date(x.start)).getTime()===w).reduce((a,x)=>a+workedMs(x),0);
       html += `<div class="week"><span>${cwLabel(new Date(w))} · ${t("week")} ${fmtDate(new Date(w))}</span><span>${fmtDur(tot)} h</span></div>`;
     }
-    const br = breakMs(r);
+    const bp = breakParts(r);
     html += `<div class="rec" data-id="${r.id}">
       <div class="d">
         <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${isEditable(r)?"":`<span class="tag lock">${t("locked")}</span>`}</div>
-        <div class="m">${fmtTime(s)} – ${fmtTime(e)}${br>=60000?` · ${t("pause").toLowerCase()} ${Math.round(br/60000)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
+        <div class="m">${fmtTime(s)} – ${fmtTime(e)}${mins(bp.meal)?` · ${t("meal").toLowerCase()} ${mins(bp.meal)} min`:""}${mins(bp.rest)?` · ${t("rest").toLowerCase()} ${mins(bp.rest)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
       </div>
       <div class="h">${fmtDur(workedMs(r))}</div></div>`;
   });
@@ -687,7 +712,7 @@ function fillActivities(sel){ sel.innerHTML = CFG.activities.map(a=>`<option>${e
 function openEdit(id){
   let mode, r;
   if (id === "__new"){ mode="new"; const n=new Date(); const [h,m]=rem().in.split(":").map(Number); n.setHours(h,m,0,0);
-    r={start:n.toISOString(), end:null, breakMs:0, activity:CFG.activities[0], client:"", ref:"", notes:""}; }
+    r={start:n.toISOString(), end:null, mealMs:0, restMs:0, activity:CFG.activities[0], client:"", ref:"", notes:""}; }
   else if (id === "__active"){ mode="active"; r=S.active; }
   else { mode="edit"; r=S.records.find(x=>x.id===id); if(!r) return; }
   editing = {mode, r};
@@ -696,8 +721,8 @@ function openEdit(id){
   $("eDate").value = isoDay(s); $("eIn").value = fmtTime(s);
   $("eOutWrap").style.visibility = mode==="active" ? "hidden" : "visible";
   $("eOut").value = r.end ? fmtTime(new Date(r.end)) : "";
-  $("eBreak").value = Math.round(breakMs(r)/60000);
-  $("eBreak").disabled = mode==="active";
+  const bp = breakParts(r);
+  $("eMeal").value = mins(bp.meal); $("eRest").value = mins(bp.rest);
   $("eActivity").value = r.activity; $("eClient").value = r.client||""; $("eRef").value = r.ref||""; $("eNotes").value = r.notes||"";
   const locs = [];
   if (r.startLoc) locs.push(`${t("locIn")}: <a href="${mapLink(r.startLoc)}" target="_blank">${t("map")}</a> (±${r.startLoc.acc} m)`);
@@ -711,7 +736,7 @@ function openEdit(id){
     `<option value="0">${t("today")} · ${fmtDate(today)}</option><option value="-1">${t("yesterday")} · ${fmtDate(yest)}</option>`;
   // Solo se puede corregir el día de la checada y el día siguiente
   const canEdit = mode!=="edit" || isEditable(r);
-  ["eIn","eOut","eBreak","eActivity","eClient","eRef","eNotes"].forEach(k => $(k).disabled = !canEdit || (k==="eBreak" && mode==="active"));
+  ["eIn","eOut","eMeal","eRest","eActivity","eClient","eRef","eNotes"].forEach(k => $(k).disabled = !canEdit || ((k==="eMeal"||k==="eRest") && mode==="active"));
   $("eSave").style.display = canEdit ? "" : "none";
   $("eDelete").style.display = mode==="edit" && canEdit ? "" : "none";
   $("eRule").innerHTML = canEdit ? t("editRule") : `<div class="warnbox">${t("editLocked")}</div>`;
@@ -738,11 +763,14 @@ function saveEdit(){
     let end = new Date(y, mo-1, d, ho, mn);
     if (end <= start){ end = addDays(end,1); toast(t("outBeforeIn")); }
     if (end > new Date()) return toast(t("futureTime"));
+    const mealMs = Math.max(0,(+$("eMeal").value||0)*60000), restMs = Math.max(0,(+$("eRest").value||0)*60000);
+    if (mealMs + restMs >= end - start) return toast(t("breaksTooLong"));
     const rec = mode==="new" ? {id:uid(), manual:true} : r;
-    const origStart = rec.start, origEnd = rec.end;
-    Object.assign(rec, upd, {start:start.toISOString(), end:end.toISOString(), breakMs:Math.max(0,(+$("eBreak").value||0)*60000)});
-    delete rec.breaks;
-    if (mode==="edit" && (origStart!==rec.start || origEnd!==rec.end)) rec.manual = true; // horas corregidas a mano
+    const origStart = rec.start, origEnd = rec.end, ob = mode==="edit" ? breakParts(r) : null;
+    Object.assign(rec, upd, {start:start.toISOString(), end:end.toISOString(),
+      mealMs, restMs});
+    delete rec.breaks; delete rec.breakMs;
+    if (mode==="edit" && (origStart!==rec.start || origEnd!==rec.end || mins(ob.meal)!==mins(mealMs) || mins(ob.rest)!==mins(restMs))) rec.manual = true; // horas corregidas a mano
     if (mode==="new") S.records.push(rec);
   }
   save(); closeEdit(); renderAll(); toast(t("saved"));
@@ -786,6 +814,8 @@ function renderReport(){
     <div class="kv"><span>${t("records")}</span><b>${R.recs.length}</b></div>
     <div class="kv"><span>${t("days")}</span><b>${R.days}</b></div>
     <div class="kv"><span>${t("totalHours")}</span><b>${fmtDur(R.total)} h</b></div>
+    <div class="kv"><span>${t("meal")}</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).meal,0))} h</b></div>
+    <div class="kv"><span>${t("pdfRest")}</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).rest,0))} h</b></div>
     <div class="kv"><span>${t("extra")} (> ${CFG.weeklyHours} h/${t("weekShort")})</span><b>${fmtDur(R.extra)} h</b></div>`;
   $("pdfBtn").disabled = $("csvBtn").disabled = !R.recs.length;
 }
@@ -878,16 +908,17 @@ async function exportPdf(){
 
   // ---- Tabla ----
   const head = [["#", en?"Date":"Fecha", en?"Day":"Día", t("activity"), en?"Client / Site":"Cliente / Sitio",
-                 t("in"), t("out"), t("pdfBreaks"), t("pdfHours"), t("notes")]];
+                 t("in"), t("out"), t("meal"), t("pdfRest"), t("pdfHours"), t("notes")]];
   const body = R.recs.map((r,i) => { const s=new Date(r.start), e=new Date(r.end);
     return [pad(i+1), ymd(s), t("wd")[s.getDay()], r.activity + (r.manual?" *":""),
       [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
-      Math.round(breakMs(r)/60000) + " min", fmtDur(workedMs(r)), r.notes||""]; });
+      fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), r.notes||""]; });
   doc.autoTable({ startY: y+2, head, body, theme:"plain", margin:{left:M, right:M},
     styles:{font:"helvetica", fontSize:8.5, cellPadding:{top:1.6,bottom:1.6,left:1.2,right:1.2}, textColor:[17,17,17], valign:"top"},
     headStyles:{fontStyle:"bold", fontSize:9},
-    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:19}, 2:{cellWidth:10}, 3:{cellWidth:24}, 4:{cellWidth:32},
-                  5:{cellWidth:13}, 6:{cellWidth:13}, 7:{cellWidth:14, halign:"right"}, 8:{cellWidth:13, halign:"right", fontStyle:"bold"}, 9:{}},
+    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:19}, 2:{cellWidth:10}, 3:{cellWidth:22}, 4:{cellWidth:28},
+                  5:{cellWidth:12}, 6:{cellWidth:12}, 7:{cellWidth:14, halign:"right"}, 8:{cellWidth:15, halign:"right"},
+                  9:{cellWidth:13, halign:"right", fontStyle:"bold"}, 10:{}},
     didDrawCell: d => { if (d.section==="head" && d.column.index===0){ doc.setLineWidth(0.4);
       doc.line(M, d.cell.y+d.cell.height, R_, d.cell.y+d.cell.height); } } });
   y = doc.lastAutoTable.finalY + 1;
@@ -898,10 +929,11 @@ async function exportPdf(){
   y += 6;
   doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
   doc.text(en?"TOTAL":"TOTAL", M+38, y);
-  const brTot = R.recs.reduce((a,r)=>a+breakMs(r),0);
-  const hx = M + 7+19+10+24+32+13+13;                 // inicio columna Pausa
-  doc.text(Math.round(brTot/60000)+" min", hx+14-1.2, y, {align:"right"});
-  doc.text(fmtDur(R.total), hx+14+13-1.2, y, {align:"right"});
+  const mealTot = R.recs.reduce((a,r)=>a+breakParts(r).meal,0), restTot = R.recs.reduce((a,r)=>a+breakParts(r).rest,0);
+  const hx = M + 7+19+10+22+28+12+12;                 // inicio columna Comida
+  doc.text(fmtDur(mealTot), hx+14-1.2, y, {align:"right"});
+  doc.text(fmtDur(restTot), hx+14+15-1.2, y, {align:"right"});
+  doc.text(fmtDur(R.total), hx+14+15+13-1.2, y, {align:"right"});
   y += 9;
   doc.setFontSize(12.5);
   doc.text(`${en?"Total hours":"Horas totales"}: ${fmtDur(R.total)} h (${hoursDec(R.total)})`, W/2, y, {align:"center"});
@@ -946,9 +978,9 @@ async function shareFile(blob, name, type){
 function exportCsv(){
   const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
   const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
-  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Pausa_min","Horas","Horas_dec","Manual","Notas","Lat_E","Lng_E","Lat_S","Lng_S"]];
+  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Notas","Lat_E","Lng_E","Lat_S","Lng_S"]];
   R.recs.forEach(r => { const s=new Date(r.start), e=new Date(r.end), w=workedMs(r);
-    rows.push([S.settings.name,S.settings.userId,fmtDate(s),r.activity,r.client,r.ref,fmtTime(s),fmtTime(e),Math.round(breakMs(r)/60000),
+    rows.push([S.settings.name,S.settings.userId,fmtDate(s),r.activity,r.client,r.ref,fmtTime(s),fmtTime(e),mins(breakParts(r).meal),mins(breakParts(r).rest),
       fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.notes,r.startLoc?.lat,r.startLoc?.lng,r.endLoc?.lat,r.endLoc?.lng]); });
   const csv = "﻿" + rows.map(r=>r.map(q).join(",")).join("\r\n");
   shareFile(new Blob([csv],{type:"text/csv"}), reportName(R)+".csv", "text/csv");
@@ -1083,7 +1115,8 @@ protectData();
 
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $("mainBtn").onclick = onMain;
-$("pauseBtn").onclick = onPause;
+$("mealBtn").onclick = () => onBreak("meal");
+$("restBtn").onclick = () => onBreak("rest");
 $("editActiveBtn").onclick = () => openEdit("__active");
 $("addManualBtn").onclick = () => openEdit("__new");
 $("eSave").onclick = saveEdit; $("eCancel").onclick = closeEdit; $("eDelete").onclick = deleteEdit;
