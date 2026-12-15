@@ -32,6 +32,15 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);
   border-radius:10px;background:#fff;color:var(--text)}
 textarea{min-height:64px;resize:vertical}
+/* iPhone/iPad: los campos de fecha/hora traen ancho mínimo y texto centrado propios de Safari */
+input,select,textarea{min-width:0;max-width:100%;display:block;margin:0}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left;line-height:1.3}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+select{-webkit-appearance:none;appearance:none;min-height:46px;padding-right:36px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
+input[type=color]{height:46px;padding:4px;cursor:pointer}
+input[type=checkbox]{display:inline-block;width:auto}
+.row>*{min-width:0;overflow:hidden}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--line);color:var(--text);cursor:pointer}
 button.pri{background:var(--accent);color:#fff;font-weight:600}
@@ -258,8 +267,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.7.2";
 const RELEASE_NOTES = {
+  "1.7.2": {date:"2026-12-15", es:"Corrección de diseño en iPad/iPhone: los campos de hora, fecha, listas y color quedan alineados y dentro del margen.",
+            en:"Layout fix on iPad/iPhone: time, date, select and color fields are aligned and stay within the margins."},
+  "1.7.1": {date:"2026-12-15", es:"Corrección: el aviso “Aún no has checado tu entrada de hoy” ahora desaparece en cuanto se checa la entrada.",
+            en:"Fix: the “You haven’t clocked in today yet” alert now disappears as soon as you clock in."},
   "1.7.0": {date:"2026-12-15", es:"Las checadas se pueden corregir el mismo día y hasta el día siguiente; después quedan bloqueadas. El registro manual puede ser de hoy o de ayer.",
             en:"Checks can be corrected the same day and up to the next day; after that they are locked. Manual records can be for today or yesterday."},
   "1.6.0": {date:"2026-12-14", es:"Cada empleado define su horario (entrada y salida) en Ajustes → Empleado; los recordatorios del calendario y los avisos de la app se basan en ese horario. Si se cambia el horario, la app avisa que hay que volver a agregar los recordatorios.",
@@ -572,6 +585,7 @@ function renderClock(){
     const r = rem();
     $("since").textContent = `${t("mySched")}: ${r.in} – ${r.out}` + (last ? ` · ${t("lastOut")}: ${fmtDate(new Date(last.end))} ${fmtTime(new Date(last.end))}` : "");
   }
+  renderReminderWarn();                 // quitar/mostrar el aviso en cuanto cambia el estado
   tick();
 }
 function tick(){
