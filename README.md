@@ -1,4 +1,4 @@
-# Checador virtual
+# Timesheet
 
 App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la oficina.
 

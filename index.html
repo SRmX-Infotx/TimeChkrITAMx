@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Timesheet">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0f172a">
-<title>Checador</title>
+<title>Timesheet</title>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -108,7 +109,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 <body>
 
 <header>
-  <h1 data-i="appName">Checador</h1>
+  <h1 data-i="appName">Timesheet</h1>
   <span class="who" id="who"></span>
 </header>
 
@@ -208,7 +209,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       <label data-i="remDays">Días</label>
       <div class="days" id="remDays"></div>
       <div class="btns"><button class="pri" id="remCalBtn" data-i="remCal" style="width:100%">Agregar recordatorios al calendario</button></div>
-      <p class="note" data-i="remCalNote">Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.</p>
+      <p class="note" data-i="remCalNote">Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.</p>
       <div class="switch"><span data-i="remInApp">Avisos al abrir la app</span><input type="checkbox" id="remInApp"></div>
     </div>
     <div class="card">
@@ -284,8 +285,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 const RELEASE_NOTES = {
+  "1.9.0": {date:"2026-12-15", es:"La app ahora se llama Timesheet (antes Checador). Los registros, ajustes y respaldos anteriores siguen funcionando igual.",
+            en:"The app is now called Timesheet (formerly Checador). Existing records, settings and backups keep working."},
   "1.8.0": {date:"2026-12-15", es:"Nuevo en Ajustes: Logo del PDF. Se elige una imagen (PNG/JPG) que aparece en el encabezado del PDF; si no hay, se usa logo.png del repositorio.",
             en:"New in Settings: PDF logo. Choose an image (PNG/JPG) shown in the PDF header; if none is set, the repository logo.png is used. Fix: hidden file pickers no longer show on screen."},
   "1.7.4": {date:"2026-12-15", es:"Se quitó la “Zona de riesgo”: ya no existe la opción de borrar todos los registros.",
@@ -326,7 +329,7 @@ const CFG = {
 
 /* ---------------- Textos (ES / EN) ---------------- */
 const T = {
- es:{appName:"Checador",activity:"Actividad",client:"Cliente / Sitio",ref:"Orden / Proyecto (opcional)",editActive:"Editar",
+ es:{appName:"Timesheet",activity:"Actividad",client:"Cliente / Sitio",ref:"Orden / Proyecto (opcional)",editActive:"Editar",
   todayTitle:"Hoy",worked:"Trabajado",thisWeek:"Esta semana",overtime:"Extra semana",addManual:"+ Registro manual",
   period:"Calendar week",pThisWeek:"Esta semana",pLastWeek:"Semana pasada",pThisMonth:"Este mes",pLastMonth:"Mes pasado",pCustom:"Personalizado",
   from:"Desde",to:"Hasta",summary:"Resumen",exportPdf:"Exportar PDF",exportCsv:"Exportar CSV",employee:"Empleado",name:"Nombre",
@@ -347,14 +350,14 @@ const T = {
   confirmDel:"¿Eliminar este registro?",confirmDel2:"Esta acción no se puede deshacer. ¿Confirmas?",
   
   outBeforeIn:"La salida es anterior a la entrada: se tomará como día siguiente.",invalid:"Revisa la fecha y las horas.",
-  imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido del Checador.",
+  imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido de Timesheet.",
   upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
   locating:"Obteniendo ubicación…",locIn:"Ubicación entrada",locOut:"Ubicación salida",map:"ver mapa",manual:"manual",
   noPdfLib:"No se pudo cargar el generador de PDF. Revisa tu conexión.",noData:"No hay registros en este periodo.",
   pdfEmployee:"Empleado",pdfPeriod:"Periodo",pdfGenerated:"Generado",pdfDay:"Día",pdfBreaks:"Pausa",pdfHours:"Horas",pdfLoc:"Ubic.",
   sigEmp:"Firma del empleado",sigApp:"Firma del aprobador",lastUpd:"Última actualización",
-  weekShort:"sem",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Checador” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Checador” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Checador: checa tu entrada",remEvOut:"Checador: checa tu salida",remEvMsg:"Abre el Checador:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
- en:{appName:"Time Clock",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
+  weekShort:"sem",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",today:"Hoy",locked:"cerrado",yesterday:"Ayer",editRule:"La fecha no se puede cambiar. Las checadas se pueden corregir el mismo día y hasta el día siguiente.",editLocked:"Este registro ya no se puede modificar: las correcciones solo se permiten hasta el día siguiente de la checada.",remTitle:"Recordatorios para checar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Borra los eventos “Timesheet” de tu calendario y vuelve a tocar “Agregar recordatorios al calendario”.",remIn:"Recordar entrada",remOut:"Recordar salida",remDays:"Días",remCal:"Agregar recordatorios al calendario",remCalNote:"Se crean dos alarmas repetitivas en el calendario del teléfono. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, borra los eventos “Timesheet” de tu calendario.",remInApp:"Avisos al abrir la app",remEvIn:"Timesheet: checa tu entrada",remEvOut:"Timesheet: checa tu salida",remEvMsg:"Abre el Timesheet:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has checado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda checar salida.",futureTime:"La hora de salida no puede ser posterior a la hora actual.",dateLocked:"La fecha es siempre la del día de la checada y no se puede cambiar.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",addHome:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Horas"},
+ en:{appName:"Timesheet",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Today",worked:"Worked",thisWeek:"This week",overtime:"Week overtime",addManual:"+ Manual record",
   period:"Calendar week",pThisWeek:"This week",pLastWeek:"Last week",pThisMonth:"This month",pLastMonth:"Last month",pCustom:"Custom",
   from:"From",to:"To",summary:"Summary",exportPdf:"Export PDF",exportCsv:"Export CSV",employee:"Employee",name:"Name",
@@ -375,13 +378,13 @@ const T = {
   confirmDel:"Delete this record?",confirmDel2:"This cannot be undone. Confirm?",
   
   outBeforeIn:"Clock-out is before clock-in: it will be taken as the next day.",invalid:"Check the date and times.",
-  imported:"Records imported: ",importBad:"This file is not a valid Time Clock backup.",
+  imported:"Records imported: ",importBad:"This file is not a valid Timesheet backup.",
   upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
   locating:"Getting location…",locIn:"Clock-in location",locOut:"Clock-out location",map:"view map",manual:"manual",
   noPdfLib:"The PDF generator couldn't load. Check your connection.",noData:"No records in this period.",
   pdfEmployee:"Employee",pdfPeriod:"Period",pdfGenerated:"Generated",pdfDay:"Day",pdfBreaks:"Break",pdfHours:"Hours",pdfLoc:"Loc.",
   sigEmp:"Employee signature",sigApp:"Approver signature",lastUpd:"Last updated",
-  weekShort:"wk",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Checador” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Checador” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Checador: clock in",remEvOut:"Checador: clock out",remEvMsg:"Open the Checador:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
+  weekShort:"wk",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",today:"Today",locked:"locked",yesterday:"Yesterday",editRule:"The date can’t be changed. Checks can be corrected the same day and up to the next day.",editLocked:"This record can no longer be changed: corrections are only allowed until the day after the check.",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Delete the “Timesheet” events from your calendar and tap “Add reminders to calendar” again.",remIn:"Clock-in reminder",remOut:"Clock-out reminder",remDays:"Days",remCal:"Add reminders to calendar",remCalNote:"Two repeating alarms are created in the phone’s calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, delete the “Timesheet” events from your calendar.",remInApp:"Alerts when opening the app",remEvIn:"Timesheet: clock in",remEvOut:"Timesheet: clock out",remEvMsg:"Open the Timesheet:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",futureTime:"Clock-out time can’t be later than the current time.",dateLocked:"The date is always the day of the check and can’t be changed.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",addHome:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Timesheet"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
@@ -479,7 +482,7 @@ function icsFile(){
       `DESCRIPTION:${msg} ${url}`, `URL:${url}`, "TRANSP:TRANSPARENT",
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${title}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].join("\r\n");
   };
-  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Checador//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Timesheet//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
     ev("in", r.in, t("remEvIn"), t("remEvMsg")), ev("out", r.out, t("remEvOut"), t("remEvMsg")), "END:VCALENDAR"].join("\r\n");
 }
 function addRemindersToCalendar(){
@@ -489,7 +492,7 @@ function addRemindersToCalendar(){
   const url = URL.createObjectURL(blob);
   // Safari (iPhone/iPad) abre el archivo .ics y ofrece "Añadir todo" al calendario
   if (isIOS()) { location.href = url; return; }
-  const a = document.createElement("a"); a.href = url; a.download = "Checador recordatorios.ics";
+  const a = document.createElement("a"); a.href = url; a.download = "Timesheet recordatorios.ics";
   document.body.appendChild(a); a.click(); a.remove();
 }
 function renderReminderWarn(){
@@ -589,7 +592,7 @@ function onPause(){
   save(); renderClock();
 }
 
-/* ---------------- Render: Checador ---------------- */
+/* ---------------- Render: Timesheet ---------------- */
 function renderClock(){
   const a = S.active, onBreak = a && a.breaks.some(b=>!b.end);
   const st = $("status");
@@ -891,7 +894,7 @@ async function exportPdf(){
   // ---- Pie de página ----
   const n = doc.getNumberOfPages();
   for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(120);
-    doc.text(`Checador v${APP_VERSION} · ${t("lastUpd")}: ${fmtDate(new Date(S.updated))} ${fmtTime(new Date(S.updated))}`, M, H-8);
+    doc.text(`Timesheet v${APP_VERSION} · ${t("lastUpd")}: ${fmtDate(new Date(S.updated))} ${fmtTime(new Date(S.updated))}`, M, H-8);
     doc.text(`${i}/${n}`, R_, H-8, {align:"right"}); doc.setTextColor(0); }
 
   pdfFileName = `${t("fileName")} ${repNo}.pdf`;
@@ -925,7 +928,7 @@ function exportCsv(){
 async function exportJson(){
   const data = {app:"checador", version:APP_VERSION, exported:new Date().toISOString(), settings:S.settings, active:S.active, records:S.records};
   const ok = await shareFile(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),
-    `Checador ${S.settings.userId||""} ${isoDay(new Date())}.json`.replace(/\s+/g," "), "application/json");
+    `Timesheet ${S.settings.userId||""} ${isoDay(new Date())}.json`.replace(/\s+/g," "), "application/json");
   if (ok){ S.lastBackup = new Date().toISOString(); save(); renderProtect(); }
 }
 function importJson(file){
@@ -1016,7 +1019,7 @@ function applyTexts(){
 function renderHeader(){ $("who").textContent = [S.settings.name, S.settings.userId].filter(Boolean).join(" · "); }
 function renderFooter(){
   const u = S.updated ? new Date(S.updated) : null;
-  $("foot").textContent = `Checador v${APP_VERSION}` + (u ? ` · ${t("lastUpd")}: ${fmtDate(u)} ${fmtTime(u)}` : "");
+  $("foot").textContent = `Timesheet v${APP_VERSION}` + (u ? ` · ${t("lastUpd")}: ${fmtDate(u)} ${fmtTime(u)}` : "");
   $("vNow").textContent = APP_VERSION;
   $("relNotes").innerHTML = Object.entries(RELEASE_NOTES).sort((x,y)=>cmpVer(y[0],x[0]))   // la más reciente primero
     .map(([v,n]) => `<p><b>v${v}</b> (${n.date}) — ${esc(n[S.settings.lang]||n.es)}</p>`).join("");
