@@ -160,6 +160,7 @@ details.rel[open] summary::before{transform:rotate(45deg)}
 .updbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px}
 .updbar span{flex:1}.updbar button{padding:8px 12px}
 .offchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
+input.missing{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -243,8 +244,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
   <section class="tab" id="tab-settings">
     <div class="card">
       <h2 data-i="employee">Empleado</h2>
-      <label data-i="name">Nombre</label><input id="sName" autocomplete="name">
-      <label data-i="userId">ID de usuario</label><input id="sUser" placeholder="SR3" autocapitalize="characters">
+      <label data-i="name">Nombre</label><input id="sName" autocomplete="name" spellcheck="false">
+      <label data-i="userId">ID de usuario</label><input id="sUser" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <label data-i="approver">Aprobador</label><input id="sApprover" autocomplete="off">
       <div class="row">
         <div><label data-i="schIn">Mi horario: entrada</label><input type="time" id="remIn"></div>
@@ -380,8 +381,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-const APP_VERSION = "1.22.0";
+const APP_VERSION = "1.22.1";
 const RELEASE_NOTES = {
+  "1.22.1": {date:"2026-12-15", es:"Corrección: el nombre y el ID se guardan al escribir (también con autocompletar). El campo ID ya no muestra “SR3” de ejemplo, que parecía un valor guardado. Si falta un dato, la app indica cuál y lo marca en rojo.",
+            en:"Fix: name and ID are saved while typing (autofill included). The ID field no longer shows a sample “SR3” that looked like a saved value. If something is missing, the app says which field and highlights it."},
   "1.22.0": {date:"2026-12-15", es:"La app funciona sin internet: abre, registra, genera el PDF con firmas y muestra la vista previa sin conexión. Los mapas ya vistos quedan guardados. Indicador “Sin conexión” y nuevo ícono de la app. Corrección: el aviso de salida ya no aparece si la entrada se registró después del horario.",
             en:"The app works offline: it opens, records, creates the PDF with signatures and shows the preview without a connection. Maps already viewed are kept. “Offline” indicator and new app icon."},
   "1.21.1": {date:"2026-12-15", es:"Los registros se agrupan por mes según la CW: cada semana queda completa en un solo mes (el mes de su jueves, regla ISO), sin partirse entre dos meses.",
@@ -483,7 +486,7 @@ const T = {
   manualTitle:"Registro manual",activeTitle:"Turno en curso",
   noRecords:"Aún no hay registros. Registra tu entrada en la pestaña Tiempo.",week:"Semana del",
   days:"Días trabajados",totalHours:"Horas totales",extra:"Tiempo extra",records:"Registros",
-  needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",saved:"Guardado",
+  needSettings:"Primero escribe tu nombre e ID de usuario en Ajustes.",needName:"Falta tu nombre: escríbelo en Ajustes → Empleado.",needUser:"Falta tu ID de usuario (por ejemplo SR3): escríbelo en Ajustes → Empleado.",saved:"Guardado",
   
   
   outBeforeIn:"La salida es anterior a la entrada: se tomará como día siguiente.",invalid:"Revisa la fecha y las horas.",
@@ -511,7 +514,7 @@ const T = {
   manualTitle:"Manual record",activeTitle:"Current shift",
   noRecords:"No records yet. Clock in on the Time tab.",week:"Week of",
   days:"Days worked",totalHours:"Total hours",extra:"Overtime",records:"Records",
-  needSettings:"First enter your name and user ID in Settings.",saved:"Saved",
+  needSettings:"First enter your name and user ID in Settings.",needName:"Your name is missing: enter it in Settings → Employee.",needUser:"Your user ID is missing (e.g. SR3): enter it in Settings → Employee.",saved:"Saved",
   
   
   outBeforeIn:"Clock-out is before clock-in: it will be taken as the next day.",invalid:"Check the date and times.",
@@ -817,7 +820,17 @@ function renderSecurity(){
 }
 
 async function onMain(){
-  if (!S.settings.name || !S.settings.userId){ toast(t("needSettings")); showTab("settings"); return; }
+  if (!isLocked()){
+    const n = $("sName").value.trim(), u = $("sUser").value.trim().toUpperCase();
+    if (n && n !== S.settings.name) S.settings.name = n;
+    if (u && u !== S.settings.userId) S.settings.userId = u;
+    save(); renderHeader();
+  }
+  if (!S.settings.name || !S.settings.userId){
+    toast(!S.settings.name ? t("needName") : t("needUser")); showTab("settings");
+    const f = $(!S.settings.name ? "sName" : "sUser"); f.classList.add("missing"); setTimeout(() => f.focus(), 300);
+    return;
+  }
   if (!(await guard())) return;
   const verified = !!S.settings.bio;
   if (!S.settings.locked){ S.settings.locked = true; renderSecurity(); }   // nombre e ID quedan fijos
@@ -1417,9 +1430,12 @@ function bindSettings(){
   $("remOut").onchange = e => { rem().out = e.target.value || REM_DEFAULT.out; save(); renderRemSettings(); renderReminderWarn(); };
   $("remInApp").onchange = e => { rem().inApp = e.target.checked; save(); renderReminderWarn(); };
   $("sApprover").value = s.approver || "";
-  $("sApprover").onchange = e => { s.approver = e.target.value.trim(); save(); };
-  $("sName").onchange = e => { if (isLocked()) return renderSecurity(); s.name = e.target.value.trim(); save(); renderHeader(); };
-  $("sUser").onchange = e => { if (isLocked()) return renderSecurity(); s.userId = e.target.value.trim().toUpperCase(); e.target.value = s.userId; save(); renderHeader(); };
+  // Se guarda al escribir (input) y al salir del campo (change): así también cuenta el autocompletado del iPad/iPhone
+  $("sApprover").oninput = $("sApprover").onchange = e => { S.settings.approver = e.target.value.trim(); save(); };
+  ["sName","sUser"].forEach(id => $(id).addEventListener("input", () => $(id).classList.remove("missing")));
+  $("sName").oninput = $("sName").onchange = e => { if (isLocked()) return renderSecurity(); S.settings.name = e.target.value.trim(); save(); renderHeader(); };
+  $("sUser").oninput = e => { if (isLocked()) return renderSecurity(); S.settings.userId = e.target.value.trim().toUpperCase(); save(); renderHeader(); };
+  $("sUser").onchange = e => { if (isLocked()) return renderSecurity(); S.settings.userId = e.target.value.trim().toUpperCase(); e.target.value = S.settings.userId; save(); renderHeader(); };
   $("sLang").onchange = e => { s.lang = e.target.value; save(); renderAll(); };
   $("sTheme").value = s.theme || "auto";
   $("sTheme").onchange = e => { s.theme = e.target.value; applyColor(); save(); };
