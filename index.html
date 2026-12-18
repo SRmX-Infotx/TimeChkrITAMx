@@ -408,8 +408,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.28.2";
+const APP_VERSION = "1.28.3";
 const RELEASE_NOTES = {
+  "1.28.3": {date:"2026-12-18", es:"Las actividades se muestran en el idioma elegido (también en el PDF y el CSV).",
+            en:"Activities are shown in the chosen language (also in the PDF and the CSV)."},
   "1.28.2": {date:"2026-12-18", es:"Ajustes → Versión ya no muestra el origen de las librerías.",
             en:"Settings → Version no longer shows where the libraries load from."},
   "1.28.1": {date:"2026-12-18", es:"El botón “Editar” de la pantalla principal ahora tiene contorno.",
@@ -978,7 +980,7 @@ function renderClock(){
   $("restBtn").className = open && open.type!=="meal" ? "pri" : "";
   if (a){
     const s = new Date(a.start);
-    $("since").textContent = `${t("since")} ${fmtTime(s)} · ${a.activity}${a.client? " · "+a.client : ""}`;
+    $("since").textContent = `${t("since")} ${fmtTime(s)} · ${actLabel(a.activity)}${a.client? " · "+a.client : ""}`;
   } else {
     const last = S.records.slice().sort((x,y)=>new Date(y.end)-new Date(x.end))[0];
     const r = rem();
@@ -1013,7 +1015,7 @@ function recHTML(r){
   const s = new Date(r.start), e = new Date(r.end), bp = breakParts(r);
   return `<div class="rec" data-id="${r.id}">
       <div class="d">
-        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}</div>
+        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(actLabel(r.activity))}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}</div>
         <div class="m">${fmtTime(s)} – ${fmtTime(e)}${mins(bp.meal)?` · ${t("meal").toLowerCase()} ${mins(bp.meal)} min`:""}${mins(bp.rest)?` · ${t("rest").toLowerCase()} ${mins(bp.rest)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
       </div>
       <div class="h">${fmtDur(workedMs(r))}</div></div>`;
@@ -1060,7 +1062,16 @@ const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">
 
 /* ---------------- Detalle de registro / turno en curso ---------------- */
 let editing = null; // {mode:'new'|'edit'|'active', rec}
-function fillActivities(sel){ sel.innerHTML = CFG.activities.map(a=>`<option>${esc(a)}</option>`).join(""); }
+/* Actividades: en los registros se guarda siempre el nombre en español (clave fija);
+   en pantalla, PDF y CSV se muestra traducido al idioma elegido. */
+const ACT_EN = {"FAT":"FAT","Instalación":"Installation","Puesta en marcha":"Commissioning","Entrenamiento":"Training",
+                "Soporte":"Support","Viaje":"Travel","Oficina remota":"Remote office","Otro":"Other"};
+const actLabel = a => (S.settings.lang === "en" && ACT_EN[a]) ? ACT_EN[a] : (a || "");
+function fillActivities(sel){
+  const keep = sel.value;
+  sel.innerHTML = CFG.activities.map(a => `<option value="${esc(a)}">${esc(actLabel(a))}</option>`).join("");
+  if (keep && CFG.activities.includes(keep)) sel.value = keep;
+}
 function openEdit(id){
   let mode, r;
   if (id === "__active"){ mode="active"; r=S.active; }
@@ -1241,7 +1252,7 @@ async function exportPdf(){
   const head = [["#", en?"Date":"Fecha", en?"Day":"Día", t("activity"), en?"Client / Site":"Cliente / Sitio",
                  t("in"), t("out"), t("meal"), t("pdfRest"), t("pdfHours"), t("notes")]];
   const body = R.recs.map((r,i) => { const s=new Date(r.start), e=new Date(r.end);
-    return [pad(i+1), ymd(s), t("wd")[s.getDay()], r.activity + (r.manual?" *":"") + (r.imported?" †":""),
+    return [pad(i+1), ymd(s), t("wd")[s.getDay()], actLabel(r.activity) + (r.manual?" *":"") + (r.imported?" †":""),
       [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
       fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), r.notes||""]; });
   const colX = {};                                     // posición real de cada columna (para alinear totales)
@@ -1388,7 +1399,7 @@ function exportCsv(){
   const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
   const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Importado","Verificado","Dispositivo","Notas"]];
   R.recs.forEach(r => { const s=new Date(r.start), e=new Date(r.end), w=workedMs(r);
-    rows.push([S.settings.name,S.settings.userId,fmtDate(s),r.activity,r.client,r.ref,fmtTime(s),fmtTime(e),mins(breakParts(r).meal),mins(breakParts(r).rest),
+    rows.push([S.settings.name,S.settings.userId,fmtDate(s),actLabel(r.activity),r.client,r.ref,fmtTime(s),fmtTime(e),mins(breakParts(r).meal),mins(breakParts(r).rest),
       fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.imported?"Sí":"",(r.bioIn&&r.bioOut)?"Sí":"",r.dev||"",r.notes]); });
   const csv = "﻿" + rows.map(r=>r.map(q).join(",")).join("\r\n");
   shareFile(new Blob([csv],{type:"text/csv"}), reportName(R)+".csv", "text/csv");
@@ -1549,7 +1560,7 @@ function renderClients(){
   const set = [...new Set(S.records.map(r=>r.client).filter(Boolean))].slice(-30);
   $("clientList").innerHTML = set.map(c=>`<option value="${esc(c)}">`).join("");
 }
-function renderAll(){ applyTexts(); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); }
+function renderAll(){ applyTexts(); fillActivities($("fActivity")); fillActivities($("eActivity")); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); }
 function showTab(name){
   document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id==="tab-"+name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===name));
