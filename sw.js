@@ -3,7 +3,7 @@
    Guarda en el dispositivo la app y todas sus herramientas para que
    abra y funcione sin internet (registros, PDF, firma, vista previa).
    - App (index.html, config.js…): red primero (3 s); sin red → copia guardada.
-   - Librerías de cdnjs: copia guardada primero (no cambian).
+   - Librerías (carpeta lib/ del repositorio, o cdnjs como respaldo): copia guardada primero.
    - Mapas (OpenStreetMap): se guardan los que ya se vieron.
    - version.json: siempre de la red (para buscar actualizaciones).
    La versión llega en la dirección (sw.js?v=1.22.0): con cada versión nueva de la app
@@ -11,7 +11,9 @@
    ============================================================ */
 const CACHE = "time-registry-" + (new URL(location.href).searchParams.get("v") || "0");
 const TILES = "time-registry-tiles";
-const APP = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.png"];
+const APP = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.png",
+  "lib/leaflet.min.js", "lib/leaflet.min.css", "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js",
+  "lib/pdf-lib.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js"];
 const LIBS = [
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
@@ -77,18 +79,29 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // La app: red primero (máx. 3 s) y, si no hay red, la copia guardada
+  // Librerías del propio repositorio: copia guardada primero
+  if (url.origin === location.origin && url.pathname.includes("/lib/")){
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE), hit = await c.match(req.url.split("?")[0]);
+      if (hit) return hit;
+      try{ const r = await fetch(req); if (r.ok) c.put(req.url.split("?")[0], r.clone()); return r; }
+      catch(err){ return new Response("", {status:504}); }
+    })());
+    return;
+  }
+
+  // La app: red primero (máx. 3 s) y, si no hay red, la copia guardada.
+  // Solo una navegación recibe index.html como respaldo; un archivo que falta devuelve error.
   if (url.origin === location.origin){
     e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      const key = req.mode === "navigate" ? "index.html" : url.pathname.replace(/^.*\//, "") || "index.html";
+      const c = await caches.open(CACHE), nav = req.mode === "navigate";
       try{
         const r = await Promise.race([fetch(req), timeout(3000)]);
-        if (r.ok) c.put(req.mode === "navigate" ? "index.html" : req.url.split("?")[0], r.clone());
+        if (r.ok) c.put(nav ? "index.html" : req.url.split("?")[0], r.clone());
         return r;
       }catch(err){
-        return (await c.match(req.url.split("?")[0])) || (await c.match(key)) || (await c.match("index.html")) ||
-               new Response("Sin conexión", {status:503, headers:{"Content-Type":"text/plain; charset=utf-8"}});
+        const hit = nav ? await c.match("index.html") : await c.match(req.url.split("?")[0]);
+        return hit || new Response("Sin conexión", {status: nav ? 503 : 504, headers:{"Content-Type":"text/plain; charset=utf-8"}});
       }
     })());
   }

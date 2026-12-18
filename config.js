@@ -6,11 +6,12 @@ window.APP_CONFIG = {
   // Horas de trabajo a la semana. Lo que pase de aquí cuenta como tiempo extra.
   weeklyHours: 46,
 
-  // Código de administrador para desbloquear el nombre y el ID de un empleado.
-  // Aquí NO va el código, sino su "huella" SHA-256. Para cambiarlo abre hash.html
-  // en el sitio, escribe el código nuevo y pega aquí el resultado.
-  adminCodeHash: "81969e747f9c6750b4070b5736368dbbbe3777fd10d43871d331e297520dd8b0",
+  // Código de administrador (desbloquea nombre e ID y restablece Face ID / huella).
+  // Aquí NO va el código: va una huella PBKDF2 (lenta de descifrar a propósito).
+  // Para cambiarlo abre hash.html en el sitio, genera o escribe un código nuevo
+  // y pega aquí el bloque que te da.
+  adminCode: { salt: "2ca1cc8abdfb449cee2851faae8843c6", iterations: 310000, hash: "101c753ab8799ff66e7a643dd9472500310ad24cd86a3d563b1d5b2858ecc0db" },
 
-  // true = Face ID / huella obligatorio para checar en dispositivos que lo tengan.
+  // true = Face ID / huella obligatorio para registrar en dispositivos que lo tengan.
   requireBiometric: true
 };

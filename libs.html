@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Registry · librerías</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px}
+button{font:inherit;font-weight:600;font-size:16px;padding:12px;border-radius:10px;border:0;width:100%;min-height:48px;margin-top:10px;background:#0f766e;color:#fff}
+button:disabled{opacity:.45}
+ol{padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+td{padding:6px 4px;border-top:1px solid #9994;vertical-align:top}
+td code{word-break:break-all;font-size:11px}
+.ok{color:#15803d}.bad{color:#b91c1c}
+p.note{font-size:14px;opacity:.75}
+</style></head>
+<body>
+<h2>Librerías de Time Registry</h2>
+<p>Descarga las librerías que usa la app (PDF, firma, vista previa y mapas) para guardarlas en tu repositorio. Así la app ya no depende de un servidor externo.</p>
+<ol>
+  <li>Toca <b>Descargar librerías</b> (necesita internet; se descargan una sola vez de cdnjs).</li>
+  <li>Revisa que todas digan ✓. Si quieres, compara la huella SHA-384 con la que publica cdnjs.com para cada archivo.</li>
+  <li>Toca <b>Guardar lib.zip</b>, descomprímelo y sube la carpeta <b>lib</b> a tu repositorio, junto a <b>index.html</b>.</li>
+  <li>Abre Time Registry → Ajustes → Versión: “Librerías” debe decir <b>En tu repositorio</b>.</li>
+</ol>
+<button id="dl">Descargar librerías</button>
+<button id="zip" disabled>Guardar lib.zip</button>
+<table id="t"></table>
+<p class="note">Versiones fijas: Leaflet 1.9.4 · jsPDF 2.5.1 · jsPDF-AutoTable 3.8.2 · pdf-lib 1.17.1 · pdf.js 3.11.174. Si algún día cambian, Time Registry y esta página se actualizan juntas.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
+const FILES = [
+  ["leaflet.min.js","leaflet/1.9.4/leaflet.min.js"], ["leaflet.min.css","leaflet/1.9.4/leaflet.min.css"],
+  ["jspdf.umd.min.js","jspdf/2.5.1/jspdf.umd.min.js"], ["jspdf.plugin.autotable.min.js","jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"],
+  ["pdf-lib.min.js","pdf-lib/1.17.1/pdf-lib.min.js"], ["pdf.min.js","pdf.js/3.11.174/pdf.min.js"], ["pdf.worker.min.js","pdf.js/3.11.174/pdf.worker.min.js"]
+];
+const $ = id => document.getElementById(id);
+const got = {};
+$("dl").onclick = async () => {
+  $("dl").disabled = true; $("t").innerHTML = "";
+  let all = true;
+  for (const [name, path] of FILES){
+    const tr = document.createElement("tr"); tr.innerHTML = `<td>${name}</td><td>…</td>`; $("t").appendChild(tr);
+    try{
+      const r = await fetch(CDN + path, {cache:"no-store"}); if (!r.ok) throw new Error("HTTP " + r.status);
+      const buf = await r.arrayBuffer(); got[name] = buf;
+      const h = await crypto.subtle.digest("SHA-384", buf);
+      const sri = "sha384-" + btoa(String.fromCharCode(...new Uint8Array(h)));
+      tr.lastChild.innerHTML = `<span class="ok">✓ ${(buf.byteLength/1024).toFixed(0)} KB</span><br><code>${sri}</code>`;
+    }catch(e){ all = false; tr.lastChild.innerHTML = `<span class="bad">✕ ${e.message}</span>`; }
+  }
+  $("dl").disabled = false; $("zip").disabled = !all || !window.JSZip;
+};
+$("zip").onclick = async () => {
+  const z = new JSZip(), f = z.folder("lib");
+  for (const [name] of FILES) f.file(name, got[name]);
+  const blob = await z.generateAsync({type:"blob"});
+  const file = new File([blob], "lib.zip", {type:"application/zip"});
+  if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); return; }catch(e){ if (e.name==="AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lib.zip"; document.body.appendChild(a); a.click(); a.remove();
+};
+}
+</script>
+</body></html>
