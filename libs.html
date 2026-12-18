@@ -15,7 +15,7 @@ p.note{font-size:14px;opacity:.75}
 </style></head>
 <body>
 <h2>Librerías de Time Registry</h2>
-<p>Descarga las librerías que usa la app (PDF, firma, vista previa y mapas) para guardarlas en tu repositorio. Así la app ya no depende de un servidor externo.</p>
+<p>Descarga las librerías que usa la app (PDF, firma digital y vista previa) para guardarlas en tu repositorio. Así la app ya no depende de un servidor externo.</p>
 <ol>
   <li>Toca <b>Descargar librerías</b> (necesita internet; se descargan una sola vez de cdnjs).</li>
   <li>Revisa que todas digan ✓. Si quieres, compara la huella SHA-384 con la que publica cdnjs.com para cada archivo.</li>
@@ -25,13 +25,12 @@ p.note{font-size:14px;opacity:.75}
 <button id="dl">Descargar librerías</button>
 <button id="zip" disabled>Guardar lib.zip</button>
 <table id="t"></table>
-<p class="note">Versiones fijas: Leaflet 1.9.4 · jsPDF 2.5.1 · jsPDF-AutoTable 3.8.2 · pdf-lib 1.17.1 · pdf.js 3.11.174. Si algún día cambian, Time Registry y esta página se actualizan juntas.</p>
+<p class="note">Versiones fijas: jsPDF 2.5.1 · jsPDF-AutoTable 3.8.2 · pdf-lib 1.17.1 · pdf.js 3.11.174. Si algún día cambian, Time Registry y esta página se actualizan juntas.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 {
 const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
 const FILES = [
-  ["leaflet.min.js","leaflet/1.9.4/leaflet.min.js"], ["leaflet.min.css","leaflet/1.9.4/leaflet.min.css"],
   ["jspdf.umd.min.js","jspdf/2.5.1/jspdf.umd.min.js"], ["jspdf.plugin.autotable.min.js","jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"],
   ["pdf-lib.min.js","pdf-lib/1.17.1/pdf-lib.min.js"], ["pdf.min.js","pdf.js/3.11.174/pdf.min.js"], ["pdf.worker.min.js","pdf.js/3.11.174/pdf.worker.min.js"]
 ];

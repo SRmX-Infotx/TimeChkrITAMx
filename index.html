@@ -13,8 +13,6 @@
 <title>Time Registry</title>
 <script>try{var _s=JSON.parse(localStorage.getItem("checador.v1"));document.documentElement.dataset.theme=(_s&&_s.settings&&_s.settings.theme)||"auto"}catch(e){document.documentElement.dataset.theme="auto"}</script>
 <script src="config.js"></script>
-<link rel="stylesheet" href="lib/leaflet.min.css" id="leafletCss"
-      onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 /* ======================= ESTILOS ======================= */
 :root{
@@ -149,10 +147,6 @@ details.rel[open] summary::before{transform:rotate(45deg)}
 .logobox:has(img){background:#fff}  /* el logo se ve sobre blanco, como en el PDF */
 .logobox img{max-height:100%;max-width:100%;object-fit:contain}
 .steps{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.5}.steps li{margin-bottom:6px}
-.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.map{height:200px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--field);z-index:0}
-.pin{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/26px -apple-system,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.pin.in{background:#15803d}.pin.out{background:#b91c1c}
 .updbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px}
 .updbar span{flex:1}.updbar button{padding:8px 12px}
 .offchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
@@ -246,8 +240,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
       </div>
       <label data-i="language">Idioma</label>
       <select id="sLang"><option value="es">Español</option><option value="en">English</option></select>
-      <div class="switch"><span data-i="useGeo">Guardar ubicación al registrar</span><input type="checkbox" id="sGeo"></div>
-      <p class="note" data-i="geoNote">La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.</p>
       <label data-i="theme">Tema</label>
       <select id="sTheme"><option value="auto" data-i="thAuto">Automático (como el dispositivo)</option><option value="light" data-i="thLight">Claro</option><option value="dark" data-i="thDark">Oscuro</option></select>
       <label data-i="color">Color de la app</label><input type="color" id="sColor">
@@ -336,11 +328,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
   </div>
   <label data-i="ref">Orden / Proyecto (opcional)</label><input id="eRef">
   <label data-i="notes">Notas</label><textarea id="eNotes"></textarea>
-  <div class="maps">
-    <div id="mapInWrap"><label data-i="locIn">Ubicación entrada</label><div class="map" id="mapIn"></div><p class="note" id="mapInInfo"></p></div>
-    <div id="mapOutWrap"><label data-i="locOut">Ubicación salida</label><div class="map" id="mapOut"></div><p class="note" id="mapOutInfo"></p></div>
-  </div>
-  <p class="note" id="eLoc"></p>
   <p class="note" id="eRule"></p>
   <div class="btns">
     <button class="pri" id="eSave" data-i="save" style="flex:1">Guardar</button>
@@ -377,12 +364,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
    CHECADOR VIRTUAL
    Datos guardados solo en este dispositivo (localStorage).
    ============================================================ */
-/* ---------------- Librerías (PDF, firma, vista previa, mapas) ----------------
+/* ---------------- Librerías (PDF, firma digital, vista previa) ----------------
    Se cargan desde la carpeta lib/ de tu propio repositorio, así ningún servidor externo
    puede cambiar el código que se ejecuta. Si la carpeta aún no existe, se usa cdnjs como
    respaldo y Ajustes lo avisa. Para crear lib/ usa libs.html.                            */
 const LIBS = [
-  {file:"leaflet.min.js",                cdn:"leaflet/1.9.4/leaflet.min.js",                    ok:()=>!!window.L},
   {file:"jspdf.umd.min.js",              cdn:"jspdf/2.5.1/jspdf.umd.min.js",                    ok:()=>!!window.jspdf},
   {file:"jspdf.plugin.autotable.min.js", cdn:"jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js", ok:()=>!!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable)},
   {file:"pdf-lib.min.js",                cdn:"pdf-lib/1.17.1/pdf-lib.min.js",                   ok:()=>!!window.PDFLib},
@@ -405,8 +391,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.25.0";
+const APP_VERSION = "1.26.0";
 const RELEASE_NOTES = {
+  "1.26.0": {date:"2026-12-18", es:"Se eliminó la ubicación GPS: la app ya no pide ni guarda la ubicación, se quitaron los mapas y se borraron las ubicaciones guardadas en registros anteriores.",
+            en:"GPS location removed: the app no longer asks for or stores location, maps were removed and locations saved in earlier records were deleted."},
   "1.25.0": {date:"2026-12-18", es:"Seguridad: las librerías se cargan desde la carpeta lib/ del propio repositorio (libs.html la crea); los respaldos llevan una huella que detecta si fueron modificados, se validan sus datos y los registros importados quedan marcados (†) en la lista y el PDF; el código de administrador usa PBKDF2 y se bloquea 10 min tras 5 intentos fallidos.",
             en:"Security: libraries load from the repository’s own lib/ folder (libs.html creates it); backups carry a fingerprint that detects changes, their data is validated and imported records are marked (†) in the list and the PDF; the administrator code uses PBKDF2 and locks for 10 min after 5 failed attempts."},
   "1.24.0": {date:"2026-12-17", es:"Nuevo en Ajustes → Seguridad: “Restablecer Face ID / huella (administrador)”. Con el código de administrador se crea una nueva llave si la anterior se borró o dejó de funcionar. El restablecimiento aparece en el PDF.",
@@ -506,8 +494,8 @@ const T = {
   todayTitle:"Resumen",worked:"Hoy",thisWeek:"Esta semana",overtime:"Tiempo extra",
   period:"Semana (CW)",
   summary:"Resumen de la semana",exportPdf:"Exportar PDF",exportCsv:"Exportar a Excel (CSV)",employee:"Empleado",name:"Nombre",
-  userId:"ID de usuario",language:"Idioma",useGeo:"Guardar ubicación al registrar",
-  geoNote:"La ubicación solo se guarda en este dispositivo y aparece en el reporte como referencia.",color:"Color de la app",
+  userId:"ID de usuario",language:"Idioma",
+  color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar respaldo",openFile:"Abrir respaldo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
   nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",
@@ -525,17 +513,17 @@ const T = {
   invalid:"Revisa la fecha y las horas.",
   imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido de Time Registry.",
   upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
-  locating:"Obteniendo ubicación…",locIn:"Ubicación entrada",locOut:"Ubicación salida",map:"ver mapa",manual:"manual",
+  manual:"manual",
   noPdfLib:"El generador de PDF aún no está guardado en este dispositivo. Abre la app una vez con internet.",noData:"No hay registros en este periodo.",
   pdfPeriod:"Periodo",pdfHours:"Horas",
   lastUpd:"Última actualización",
-  weekShort:"sem",libLabel:"Librerías",lib_local:"En tu repositorio",lib_cdn:"Externas (cdnjs)",lib_mixed:"Algunas externas",lib_none:"No disponibles",lib_pending:"Cargando…",libWarn:"Las librerías del PDF y los mapas se están cargando desde un servidor externo. Para mayor seguridad, crea la carpeta lib/ en tu repositorio con libs.html.",backupTampered:"Este archivo de respaldo fue modificado después de guardarse y no se puede abrir.",backupNoCheck:"Este respaldo es de una versión anterior y no se puede comprobar si fue modificado. Sus registros quedarán marcados como importados. ¿Continuar?",importSkipped:"Registros descartados por datos no válidos: ",importedTag:"importado",adminLocked:"Demasiados intentos fallidos. Intenta de nuevo en {m} min.",bioReset:"Restablecer Face ID / huella (administrador)",bioResetNow:"Face ID / huella restablecido. ¿Activarlo de nuevo ahora en este dispositivo?",bioResetDone:"Face ID / huella restablecido. Se pedirá activarlo en el próximo registro.",offlineChip:"Sin conexión",offLabel:"Funciona sin conexión",yes:"Sí",offPreparing:"Preparando…",updNow:"Actualizar",updLater:"Después",noSigFields:"El PDF se generó sin los campos de firma digital (revisa tu conexión).",viewTitle:"Detalle del registro",viewRule:"Los registros guardados no se pueden modificar ni eliminar.",activeRule:"La hora de entrada ya quedó registrada. Solo puedes cambiar actividad, cliente, orden y notas.",noLoc:"Este registro no tiene ubicación guardada.",mapOffline:"El mapa necesita conexión a internet.",hasLoc:"ubicación",secTitle:"Seguridad",bioLabel:"Face ID / huella al registrar",on:"Activado",off2:"Desactivado",bioEnable:"Activar Face ID / huella",bioDisable:"Desactivar Face ID / huella",bioOn:"Face ID / huella activado.",bioFail:"No se pudo verificar. Intenta de nuevo.",bioOffDone:"Face ID / huella desactivado.",bioRequired:"Para registrar necesitas activar Face ID o tu huella en este dispositivo. ¿Activarlo ahora?",bioMandatory:"Face ID / huella es obligatorio en esta empresa.",bioNoDevice:"Este dispositivo no tiene Face ID / huella disponible para la web. Los registros se guardan sin verificación y así aparecen en el PDF.",bioOnNote:"Cada entrada y salida pide Face ID o tu huella.",bioReqNote:"Obligatorio: se pedirá activarlo en tu primer registro.",bioOptNote:"Opcional: protege tus registros para que nadie más pueda registrar desde tu teléfono.",lockLabel:"Nombre e ID",lockedState:"Bloqueados",unlockedState:"Editables",unlock:"Desbloquear (administrador)",noAdminCode:"No hay código de administrador configurado.",askAdminCode:"Código de administrador:",badAdminCode:"Código incorrecto.",unlocked:"Nombre e ID desbloqueados hasta el próximo registro.",devIdLabel:"ID del dispositivo",devIdNote:"Este código identifica este dispositivo y aparece en el PDF. Si dos empleados entregan reportes con el mismo código, se registró desde el mismo teléfono.",otherUser:"Este respaldo es de otro empleado y no se puede abrir aquí.",remCalNote_ios:"Se crean dos alarmas repetitivas en el calendario del iPhone/iPad. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, usa “Quitar recordatorios del calendario”.",remCalNote_android:"En Android se descarga un archivo .ics: ábrelo con el calendario de tu teléfono (por ejemplo, Calendario de Samsung) para agregar las alarmas. Google Calendar no importa archivos desde el teléfono: impórtalo en calendar.google.com desde una computadora (Configuración → Importar y exportar) y revisa que los eventos tengan notificación.",remCalNote_desktop:"Se descarga un archivo .ics: ábrelo con tu calendario (Outlook, Calendario de Mac o Google Calendar → Importar). Las alarmas suenan en los dispositivos donde tengas ese calendario.",remDownloaded_android:"Archivo descargado: ábrelo con el calendario de tu teléfono.",remDownloaded_desktop:"Archivo descargado: ábrelo con tu calendario.",addHome_ios:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",addHome_android:"Para usar Time Registry como app y proteger tus registros, en Chrome toca el menú ⋮ → “Añadir a pantalla de inicio” (o “Instalar app”) y ábrela desde ese ícono.",devLabel:"Dispositivo",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computadora",remDelSteps_ios:["Abre la app <b>Calendario</b>.", "Toca la lupa y busca <b>Time Registry</b> (si los agregaste antes del cambio de nombre, busca también <b>Timesheet</b> y <b>Checador</b>).", "Abre el evento <b>“Time Registry: registra tu entrada”</b>.", "Toca <b>Eliminar evento</b> y elige <b>Eliminar todos los eventos futuros</b>.", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_android:["Abre <b>Google Calendar</b> o el calendario de tu teléfono (por ejemplo, <b>Calendario de Samsung</b>).", "Toca la lupa y busca <b>Time Registry</b> (y también <b>Timesheet</b> y <b>Checador</b>, si los agregaste antes del cambio de nombre).", "Abre el evento <b>“Time Registry: registra tu entrada”</b>.", "Toca el menú <b>⋮</b> o el ícono de basura → <b>Eliminar</b> y elige <b>Este evento y los siguientes</b> (en Samsung: <b>Este y todos los futuros</b>).", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_desktop:["Abre tu calendario (<b>Outlook</b>, <b>Google Calendar</b> o <b>Calendario de Mac</b>).", "Busca <b>Time Registry</b> (y también <b>Timesheet</b> y <b>Checador</b>).", "Abre <b>“Time Registry: registra tu entrada”</b> y elimina <b>toda la serie</b> (todos los eventos futuros).", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDel:"Quitar recordatorios del calendario",remDelTitle:"Quitar recordatorios del calendario",remDelWhy:"Por seguridad, una app web no puede borrar eventos de tu calendario. Hazlo así en la app Calendario:",remDelDone:"Ya los borré",remInCal:"En tu calendario",remNotInCal:"No hay recordatorios agregados al calendario.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",remTitle:"Recordatorios para registrar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Toca “Quitar recordatorios del calendario”, sigue los pasos y luego vuelve a tocar “Agregar recordatorios al calendario”.",remDays:"Días",remCal:"Agregar recordatorios al calendario",remInApp:"Avisos al abrir la app",remEvIn:"Time Registry: registra tu entrada",remEvOut:"Time Registry: registra tu salida",remEvMsg:"Abre el Time Registry:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has registrado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda registrar tu salida.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Time Registry"},
+  weekShort:"sem",libLabel:"Librerías",lib_local:"En tu repositorio",lib_cdn:"Externas (cdnjs)",lib_mixed:"Algunas externas",lib_none:"No disponibles",lib_pending:"Cargando…",libWarn:"Las librerías del PDF se están cargando desde un servidor externo. Para mayor seguridad, crea la carpeta lib/ en tu repositorio con libs.html.",backupTampered:"Este archivo de respaldo fue modificado después de guardarse y no se puede abrir.",backupNoCheck:"Este respaldo es de una versión anterior y no se puede comprobar si fue modificado. Sus registros quedarán marcados como importados. ¿Continuar?",importSkipped:"Registros descartados por datos no válidos: ",importedTag:"importado",adminLocked:"Demasiados intentos fallidos. Intenta de nuevo en {m} min.",bioReset:"Restablecer Face ID / huella (administrador)",bioResetNow:"Face ID / huella restablecido. ¿Activarlo de nuevo ahora en este dispositivo?",bioResetDone:"Face ID / huella restablecido. Se pedirá activarlo en el próximo registro.",offlineChip:"Sin conexión",offLabel:"Funciona sin conexión",yes:"Sí",offPreparing:"Preparando…",updNow:"Actualizar",updLater:"Después",noSigFields:"El PDF se generó sin los campos de firma digital (revisa tu conexión).",viewTitle:"Detalle del registro",viewRule:"Los registros guardados no se pueden modificar ni eliminar.",activeRule:"La hora de entrada ya quedó registrada. Solo puedes cambiar actividad, cliente, orden y notas.",secTitle:"Seguridad",bioLabel:"Face ID / huella al registrar",on:"Activado",off2:"Desactivado",bioEnable:"Activar Face ID / huella",bioDisable:"Desactivar Face ID / huella",bioOn:"Face ID / huella activado.",bioFail:"No se pudo verificar. Intenta de nuevo.",bioOffDone:"Face ID / huella desactivado.",bioRequired:"Para registrar necesitas activar Face ID o tu huella en este dispositivo. ¿Activarlo ahora?",bioMandatory:"Face ID / huella es obligatorio en esta empresa.",bioNoDevice:"Este dispositivo no tiene Face ID / huella disponible para la web. Los registros se guardan sin verificación y así aparecen en el PDF.",bioOnNote:"Cada entrada y salida pide Face ID o tu huella.",bioReqNote:"Obligatorio: se pedirá activarlo en tu primer registro.",bioOptNote:"Opcional: protege tus registros para que nadie más pueda registrar desde tu teléfono.",lockLabel:"Nombre e ID",lockedState:"Bloqueados",unlockedState:"Editables",unlock:"Desbloquear (administrador)",noAdminCode:"No hay código de administrador configurado.",askAdminCode:"Código de administrador:",badAdminCode:"Código incorrecto.",unlocked:"Nombre e ID desbloqueados hasta el próximo registro.",devIdLabel:"ID del dispositivo",devIdNote:"Este código identifica este dispositivo y aparece en el PDF. Si dos empleados entregan reportes con el mismo código, se registró desde el mismo teléfono.",otherUser:"Este respaldo es de otro empleado y no se puede abrir aquí.",remCalNote_ios:"Se crean dos alarmas repetitivas en el calendario del iPhone/iPad. Suenan como notificación aunque la app esté cerrada y siguen la hora local del país donde estés. Para quitarlas, usa “Quitar recordatorios del calendario”.",remCalNote_android:"En Android se descarga un archivo .ics: ábrelo con el calendario de tu teléfono (por ejemplo, Calendario de Samsung) para agregar las alarmas. Google Calendar no importa archivos desde el teléfono: impórtalo en calendar.google.com desde una computadora (Configuración → Importar y exportar) y revisa que los eventos tengan notificación.",remCalNote_desktop:"Se descarga un archivo .ics: ábrelo con tu calendario (Outlook, Calendario de Mac o Google Calendar → Importar). Las alarmas suenan en los dispositivos donde tengas ese calendario.",remDownloaded_android:"Archivo descargado: ábrelo con el calendario de tu teléfono.",remDownloaded_desktop:"Archivo descargado: ábrelo con tu calendario.",addHome_ios:"Para que Safari no borre tus registros, abre esta página en Safari, toca Compartir → “Añadir a pantalla de inicio” y usa la app desde ese ícono.",addHome_android:"Para usar Time Registry como app y proteger tus registros, en Chrome toca el menú ⋮ → “Añadir a pantalla de inicio” (o “Instalar app”) y ábrela desde ese ícono.",devLabel:"Dispositivo",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computadora",remDelSteps_ios:["Abre la app <b>Calendario</b>.", "Toca la lupa y busca <b>Time Registry</b> (si los agregaste antes del cambio de nombre, busca también <b>Timesheet</b> y <b>Checador</b>).", "Abre el evento <b>“Time Registry: registra tu entrada”</b>.", "Toca <b>Eliminar evento</b> y elige <b>Eliminar todos los eventos futuros</b>.", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_android:["Abre <b>Google Calendar</b> o el calendario de tu teléfono (por ejemplo, <b>Calendario de Samsung</b>).", "Toca la lupa y busca <b>Time Registry</b> (y también <b>Timesheet</b> y <b>Checador</b>, si los agregaste antes del cambio de nombre).", "Abre el evento <b>“Time Registry: registra tu entrada”</b>.", "Toca el menú <b>⋮</b> o el ícono de basura → <b>Eliminar</b> y elige <b>Este evento y los siguientes</b> (en Samsung: <b>Este y todos los futuros</b>).", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDelSteps_desktop:["Abre tu calendario (<b>Outlook</b>, <b>Google Calendar</b> o <b>Calendario de Mac</b>).", "Busca <b>Time Registry</b> (y también <b>Timesheet</b> y <b>Checador</b>).", "Abre <b>“Time Registry: registra tu entrada”</b> y elimina <b>toda la serie</b> (todos los eventos futuros).", "Repite con <b>“Time Registry: registra tu salida”</b>.", "Regresa aquí y toca <b>Ya los borré</b>."],remDel:"Quitar recordatorios del calendario",remDelTitle:"Quitar recordatorios del calendario",remDelWhy:"Por seguridad, una app web no puede borrar eventos de tu calendario. Hazlo así en la app Calendario:",remDelDone:"Ya los borré",remInCal:"En tu calendario",remNotInCal:"No hay recordatorios agregados al calendario.",meal:"Comida",rest:"Descanso",endMeal:"Terminar comida",endRest:"Terminar descanso",onMeal:"En comida",onRest:"En descanso",mealMin:"Comida (min)",restMin:"Descansos (min)",pdfRest:"Descanso",theme:"Tema",thAuto:"Automático (como el dispositivo)",thLight:"Claro",thDark:"Oscuro",logoTitle:"Logo del PDF",logoChoose:"Elegir imagen",logoRemove:"Quitar logo",logoNote:"Aparece en la esquina superior derecha del PDF. Usa PNG o JPG; de preferencia horizontal y con fondo transparente o blanco.",logoNone:"Sin logo propio (se usa el del repositorio si existe)",logoBad:"No se pudo leer la imagen.",logoConfirm:"¿Quitar el logo del PDF?",relTitle:"Notas de versión",remTitle:"Recordatorios para registrar",schIn:"Mi horario: entrada",schOut:"Mi horario: salida",mySched:"Mi horario",remBased:"Los recordatorios usan tu horario:",remRedo:"Cambiaste tu horario o tus días. Toca “Quitar recordatorios del calendario”, sigue los pasos y luego vuelve a tocar “Agregar recordatorios al calendario”.",remDays:"Días",remCal:"Agregar recordatorios al calendario",remInApp:"Avisos al abrir la app",remEvIn:"Time Registry: registra tu entrada",remEvOut:"Time Registry: registra tu salida",remEvMsg:"Abre el Time Registry:",remNoDays:"Elige al menos un día.",remMissIn:"Aún no has registrado tu entrada de hoy.",remMissOut:"Ya pasó tu hora de salida: recuerda registrar tu salida.",approver:"Aprobador",restored:"Se recuperaron tus registros desde la copia de seguridad interna.",lastBackup:"Último respaldo en archivo",never:"nunca",persistOn:"almacenamiento protegido",backupNever:"Aún no has guardado un respaldo de tus registros.",backupDue:"Hace más de 7 días que no guardas un respaldo de tus registros.",wd:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],fileName:"Time Registry"},
  en:{appName:"Time Registry",activity:"Activity",client:"Client / Site",ref:"Order / Project (optional)",editActive:"Edit",
   todayTitle:"Summary",worked:"Today",thisWeek:"This week",overtime:"Overtime",
   period:"Calendar week",
   summary:"Week summary",exportPdf:"Export PDF",exportCsv:"Export to Excel (CSV)",employee:"Employee",name:"Name",
-  userId:"User ID",language:"Language",useGeo:"Save location when clocking",
-  geoNote:"Location is only stored on this device and shown in the report for reference.",color:"App color",
+  userId:"User ID",language:"Language",
+  color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save backup",openFile:"Open backup",version:"Version",installed:"Installed",checkUpd:"Check for updates",
   nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",
@@ -553,19 +541,27 @@ const T = {
   invalid:"Check the date and times.",
   imported:"Records imported: ",importBad:"This file is not a valid Time Registry backup.",
   upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
-  locating:"Getting location…",locIn:"Clock-in location",locOut:"Clock-out location",map:"view map",manual:"manual",
+  manual:"manual",
   noPdfLib:"The PDF generator isn’t saved on this device yet. Open the app once with internet.",noData:"No records in this period.",
   pdfPeriod:"Period",pdfHours:"Hours",
   lastUpd:"Last updated",
-  weekShort:"wk",libLabel:"Libraries",lib_local:"In your repository",lib_cdn:"External (cdnjs)",lib_mixed:"Some external",lib_none:"Not available",lib_pending:"Loading…",libWarn:"The PDF and map libraries are being loaded from an external server. For better security, create the lib/ folder in your repository with libs.html.",backupTampered:"This backup file was modified after it was saved and can’t be opened.",backupNoCheck:"This backup is from an older version and can’t be checked for changes. Its records will be marked as imported. Continue?",importSkipped:"Records discarded because of invalid data: ",importedTag:"imported",adminLocked:"Too many failed attempts. Try again in {m} min.",bioReset:"Reset Face ID / fingerprint (administrator)",bioResetNow:"Face ID / fingerprint reset. Turn it on again now on this device?",bioResetDone:"Face ID / fingerprint reset. You’ll be asked to turn it on at the next check.",offlineChip:"Offline",offLabel:"Works offline",yes:"Yes",offPreparing:"Preparing…",updNow:"Update",updLater:"Later",noSigFields:"The PDF was created without the digital signature fields (check your connection).",viewTitle:"Record details",viewRule:"Saved records can’t be changed or deleted.",activeRule:"The clock-in time is already recorded. You can only change activity, client, order and notes.",noLoc:"This check has no saved location.",mapOffline:"The map needs an internet connection.",hasLoc:"location",secTitle:"Security",bioLabel:"Face ID / fingerprint to clock",on:"On",off2:"Off",bioEnable:"Turn on Face ID / fingerprint",bioDisable:"Turn off Face ID / fingerprint",bioOn:"Face ID / fingerprint turned on.",bioFail:"Couldn’t verify. Try again.",bioOffDone:"Face ID / fingerprint turned off.",bioRequired:"To clock in you need to turn on Face ID or your fingerprint on this device. Turn it on now?",bioMandatory:"Face ID / fingerprint is mandatory in this company.",bioNoDevice:"This device has no Face ID / fingerprint available to the web. Checks are saved without verification and the PDF shows it.",bioOnNote:"Every clock-in and clock-out asks for Face ID or your fingerprint.",bioReqNote:"Mandatory: you’ll be asked to turn it on at your first check.",bioOptNote:"Optional: protects your checks so nobody else can clock from your phone.",lockLabel:"Name and ID",lockedState:"Locked",unlockedState:"Editable",unlock:"Unlock (administrator)",noAdminCode:"No administrator code is configured.",askAdminCode:"Administrator code:",badAdminCode:"Wrong code.",unlocked:"Name and ID unlocked until the next check.",devIdLabel:"Device ID",devIdNote:"This code identifies this device and appears in the PDF. If two employees hand in reports with the same code, they clocked from the same phone.",otherUser:"This backup belongs to another employee and can’t be opened here.",remCalNote_ios:"Two repeating alarms are created in the iPhone/iPad calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, use “Remove reminders from calendar”.",remCalNote_android:"On Android an .ics file is downloaded: open it with your phone’s calendar (for example Samsung Calendar) to add the alarms. Google Calendar can’t import files on the phone: import it at calendar.google.com from a computer (Settings → Import & export) and check that the events have a notification.",remCalNote_desktop:"An .ics file is downloaded: open it with your calendar (Outlook, Mac Calendar or Google Calendar → Import). The alarms go off on the devices where you have that calendar.",remDownloaded_android:"File downloaded: open it with your phone’s calendar.",remDownloaded_desktop:"File downloaded: open it with your calendar.",addHome_ios:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",addHome_android:"To use Time Registry as an app and protect your records, in Chrome tap the ⋮ menu → “Add to Home screen” (or “Install app”) and open it from that icon.",devLabel:"Device",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computer",remDelSteps_ios:["Open the <b>Calendar</b> app.", "Tap the magnifier and search for <b>Time Registry</b> (if you added them before the rename, also search for <b>Timesheet</b> and <b>Checador</b>).", "Open the event <b>“Time Registry: clock in”</b>.", "Tap <b>Delete Event</b> and choose <b>Delete All Future Events</b>.", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_android:["Open <b>Google Calendar</b> or your phone’s calendar (for example <b>Samsung Calendar</b>).", "Tap the magnifier and search for <b>Time Registry</b> (and also <b>Timesheet</b> and <b>Checador</b>, if you added them before the rename).", "Open the event <b>“Time Registry: clock in”</b>.", "Tap the <b>⋮</b> menu or the trash icon → <b>Delete</b> and choose <b>This and following events</b> (on Samsung: <b>This and all future events</b>).", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_desktop:["Open your calendar (<b>Outlook</b>, <b>Google Calendar</b> or <b>Mac Calendar</b>).", "Search for <b>Time Registry</b> (and also <b>Timesheet</b> and <b>Checador</b>).", "Open <b>“Time Registry: clock in”</b> and delete <b>the whole series</b> (all future events).", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDel:"Remove reminders from calendar",remDelTitle:"Remove reminders from calendar",remDelWhy:"For security, a web app can’t delete events from your calendar. Do it like this in the Calendar app:",remDelDone:"I deleted them",remInCal:"In your calendar",remNotInCal:"No reminders have been added to the calendar.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Tap “Remove reminders from calendar”, follow the steps, then tap “Add reminders to calendar” again.",remDays:"Days",remCal:"Add reminders to calendar",remInApp:"Alerts when opening the app",remEvIn:"Time Registry: clock in",remEvOut:"Time Registry: clock out",remEvMsg:"Open the Time Registry:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Time Registry"}
+  weekShort:"wk",libLabel:"Libraries",lib_local:"In your repository",lib_cdn:"External (cdnjs)",lib_mixed:"Some external",lib_none:"Not available",lib_pending:"Loading…",libWarn:"The PDF libraries are being loaded from an external server. For better security, create the lib/ folder in your repository with libs.html.",backupTampered:"This backup file was modified after it was saved and can’t be opened.",backupNoCheck:"This backup is from an older version and can’t be checked for changes. Its records will be marked as imported. Continue?",importSkipped:"Records discarded because of invalid data: ",importedTag:"imported",adminLocked:"Too many failed attempts. Try again in {m} min.",bioReset:"Reset Face ID / fingerprint (administrator)",bioResetNow:"Face ID / fingerprint reset. Turn it on again now on this device?",bioResetDone:"Face ID / fingerprint reset. You’ll be asked to turn it on at the next check.",offlineChip:"Offline",offLabel:"Works offline",yes:"Yes",offPreparing:"Preparing…",updNow:"Update",updLater:"Later",noSigFields:"The PDF was created without the digital signature fields (check your connection).",viewTitle:"Record details",viewRule:"Saved records can’t be changed or deleted.",activeRule:"The clock-in time is already recorded. You can only change activity, client, order and notes.",secTitle:"Security",bioLabel:"Face ID / fingerprint to clock",on:"On",off2:"Off",bioEnable:"Turn on Face ID / fingerprint",bioDisable:"Turn off Face ID / fingerprint",bioOn:"Face ID / fingerprint turned on.",bioFail:"Couldn’t verify. Try again.",bioOffDone:"Face ID / fingerprint turned off.",bioRequired:"To clock in you need to turn on Face ID or your fingerprint on this device. Turn it on now?",bioMandatory:"Face ID / fingerprint is mandatory in this company.",bioNoDevice:"This device has no Face ID / fingerprint available to the web. Checks are saved without verification and the PDF shows it.",bioOnNote:"Every clock-in and clock-out asks for Face ID or your fingerprint.",bioReqNote:"Mandatory: you’ll be asked to turn it on at your first check.",bioOptNote:"Optional: protects your checks so nobody else can clock from your phone.",lockLabel:"Name and ID",lockedState:"Locked",unlockedState:"Editable",unlock:"Unlock (administrator)",noAdminCode:"No administrator code is configured.",askAdminCode:"Administrator code:",badAdminCode:"Wrong code.",unlocked:"Name and ID unlocked until the next check.",devIdLabel:"Device ID",devIdNote:"This code identifies this device and appears in the PDF. If two employees hand in reports with the same code, they clocked from the same phone.",otherUser:"This backup belongs to another employee and can’t be opened here.",remCalNote_ios:"Two repeating alarms are created in the iPhone/iPad calendar. They notify you even when the app is closed and follow the local time of the country you’re in. To remove them, use “Remove reminders from calendar”.",remCalNote_android:"On Android an .ics file is downloaded: open it with your phone’s calendar (for example Samsung Calendar) to add the alarms. Google Calendar can’t import files on the phone: import it at calendar.google.com from a computer (Settings → Import & export) and check that the events have a notification.",remCalNote_desktop:"An .ics file is downloaded: open it with your calendar (Outlook, Mac Calendar or Google Calendar → Import). The alarms go off on the devices where you have that calendar.",remDownloaded_android:"File downloaded: open it with your phone’s calendar.",remDownloaded_desktop:"File downloaded: open it with your calendar.",addHome_ios:"So Safari doesn’t clear your records, open this page in Safari, tap Share → “Add to Home Screen” and use the app from that icon.",addHome_android:"To use Time Registry as an app and protect your records, in Chrome tap the ⋮ menu → “Add to Home screen” (or “Install app”) and open it from that icon.",devLabel:"Device",dev_ios:"iPhone / iPad",dev_android:"Android",dev_desktop:"Computer",remDelSteps_ios:["Open the <b>Calendar</b> app.", "Tap the magnifier and search for <b>Time Registry</b> (if you added them before the rename, also search for <b>Timesheet</b> and <b>Checador</b>).", "Open the event <b>“Time Registry: clock in”</b>.", "Tap <b>Delete Event</b> and choose <b>Delete All Future Events</b>.", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_android:["Open <b>Google Calendar</b> or your phone’s calendar (for example <b>Samsung Calendar</b>).", "Tap the magnifier and search for <b>Time Registry</b> (and also <b>Timesheet</b> and <b>Checador</b>, if you added them before the rename).", "Open the event <b>“Time Registry: clock in”</b>.", "Tap the <b>⋮</b> menu or the trash icon → <b>Delete</b> and choose <b>This and following events</b> (on Samsung: <b>This and all future events</b>).", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDelSteps_desktop:["Open your calendar (<b>Outlook</b>, <b>Google Calendar</b> or <b>Mac Calendar</b>).", "Search for <b>Time Registry</b> (and also <b>Timesheet</b> and <b>Checador</b>).", "Open <b>“Time Registry: clock in”</b> and delete <b>the whole series</b> (all future events).", "Repeat with <b>“Time Registry: clock out”</b>.", "Come back here and tap <b>I deleted them</b>."],remDel:"Remove reminders from calendar",remDelTitle:"Remove reminders from calendar",remDelWhy:"For security, a web app can’t delete events from your calendar. Do it like this in the Calendar app:",remDelDone:"I deleted them",remInCal:"In your calendar",remNotInCal:"No reminders have been added to the calendar.",meal:"Lunch",rest:"Break",endMeal:"End lunch",endRest:"End break",onMeal:"At lunch",onRest:"On break",mealMin:"Lunch (min)",restMin:"Breaks (min)",pdfRest:"Break",theme:"Theme",thAuto:"Automatic (like the device)",thLight:"Light",thDark:"Dark",logoTitle:"PDF logo",logoChoose:"Choose image",logoRemove:"Remove logo",logoNote:"Shown in the top-right corner of the PDF. Use PNG or JPG, ideally landscape with a transparent or white background.",logoNone:"No custom logo (the repository logo is used if there is one)",logoBad:"The image couldn’t be read.",logoConfirm:"Remove the PDF logo?",relTitle:"Release notes",remTitle:"Clock-in reminders",schIn:"My schedule: start",schOut:"My schedule: end",mySched:"My schedule",remBased:"Reminders use your schedule:",remRedo:"You changed your schedule or days. Tap “Remove reminders from calendar”, follow the steps, then tap “Add reminders to calendar” again.",remDays:"Days",remCal:"Add reminders to calendar",remInApp:"Alerts when opening the app",remEvIn:"Time Registry: clock in",remEvOut:"Time Registry: clock out",remEvMsg:"Open the Time Registry:",remNoDays:"Choose at least one day.",remMissIn:"You haven’t clocked in today yet.",remMissOut:"Your clock-out time has passed: remember to clock out.",approver:"Approver",restored:"Your records were recovered from the internal safety copy.",lastBackup:"Last file backup",never:"never",persistOn:"protected storage",backupNever:"You haven’t saved a backup of your records yet.",backupDue:"It’s been more than 7 days since you saved a backup of your records.",wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],fileName:"Time Registry"}
 };
 
 /* ---------------- Estado y almacenamiento ---------------- */
 const KEY = "checador.v1";
 let S = load();
+/* La app ya no guarda ubicación: se borran las que hubiera de versiones anteriores */
+function stripLocation(st){
+  let n = 0;
+  [...(st.records||[]), st.active].forEach(r => { if (r && (r.startLoc || r.endLoc)){ delete r.startLoc; delete r.endLoc; n++; } });
+  if (st.settings && "geo" in st.settings){ delete st.settings.geo; n++; }
+  return n;
+}
+const hadLocation = stripLocation(S) > 0;        // se guarda al terminar de iniciar la app (ver abajo)
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.records) return s; }catch(e){}
-  return { settings:{name:"",userId:"",lang:"es",geo:false,color:"#0f766e"}, active:null, records:[], updated:null };
+  return { settings:{name:"",userId:"",lang:"es",color:"#0f766e"}, active:null, records:[], updated:null };
 }
 function save(){
   S.updated = new Date().toISOString();
@@ -608,6 +604,7 @@ async function protectData(){
       const copy = JSON.parse(raw);
       if (copy && copy.records && (countData(copy) > countData(S) || (copy.updated||"") > (S.updated||""))){
         S = copy; try{ localStorage.setItem(KEY, raw); }catch(e){}
+        if (stripLocation(S)) save();
         renderAll(); bindSettings(); applyColor();
         if (countData(copy)) toast(t("restored"));
       }
@@ -755,17 +752,6 @@ function totalBetween(from, to){
   return ms;
 }
 
-/* ---------------- Ubicación (opcional) ---------------- */
-function getLoc(){
-  return new Promise(res => {
-    if (!S.settings.geo || !navigator.geolocation) return res(null);
-    toast(t("locating"));
-    navigator.geolocation.getCurrentPosition(
-      p => res({lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5), acc:Math.round(p.coords.accuracy)}),
-      () => res(null), {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
-  });
-}
-const mapLink = l => l ? `https://maps.google.com/?q=${l.lat},${l.lng}` : "";
 
 /* ---------------- Registrar entrada / salida / pausa ---------------- */
 /* ======================= SEGURIDAD =======================
@@ -908,13 +894,11 @@ async function onMain(){
                  ref:$("fRef").value.trim(), notes:"", tz:Intl.DateTimeFormat().resolvedOptions().timeZone,
                  dev: deviceId(), bioIn: verified };
     save(); renderClock();
-    const loc = await getLoc(); if (loc && S.active){ S.active.startLoc = loc; save(); }
   } else {
     const a = S.active, now = new Date().toISOString();
     a.breaks.forEach(b => { if(!b.end) b.end = now; });
     a.end = now; a.bioOut = verified; a.dev = a.dev || deviceId(); S.active = null;
     S.records.push(a); save(); renderAll();
-    const loc = await getLoc(); if (loc){ a.endLoc = loc; save(); renderRecords(); }
   }
 }
 /* Iniciar o terminar la comida ("meal") o un descanso ("rest") */
@@ -979,7 +963,7 @@ function recHTML(r){
   const s = new Date(r.start), e = new Date(r.end), bp = breakParts(r);
   return `<div class="rec" data-id="${r.id}">
       <div class="d">
-        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${(r.startLoc||r.endLoc)?`<span class="tag">${t("hasLoc")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}</div>
+        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(r.activity)}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}</div>
         <div class="m">${fmtTime(s)} – ${fmtTime(e)}${mins(bp.meal)?` · ${t("meal").toLowerCase()} ${mins(bp.meal)} min`:""}${mins(bp.rest)?` · ${t("rest").toLowerCase()} ${mins(bp.rest)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
       </div>
       <div class="h">${fmtDur(workedMs(r))}</div></div>`;
@@ -1049,7 +1033,6 @@ function openEdit(id){
   $("eCancel").textContent = view ? t("close") : t("cancel");
   $("eRule").innerHTML = view ? t("viewRule") : t("activeRule");
   $("editModal").classList.add("on");
-  showMap(r);
 }
 async function saveEdit(){
   const {mode} = editing;
@@ -1058,30 +1041,6 @@ async function saveEdit(){
   Object.assign(S.active, { activity:$("eActivity").value, client:$("eClient").value.trim(),
                             ref:$("eRef").value.trim(), notes:$("eNotes").value.trim() });   // la hora de entrada no cambia
   save(); closeEdit(); renderAll(); toast(t("saved"));
-}
-/* Dos mapas separados: entrada (E, verde) y salida (S, rojo), cada uno centrado en su sitio */
-const maps = {};
-function drawMap(key, p, cls, ch){
-  const wrap = $(key+"Wrap"), el = $(key), info = $(key+"Info");
-  if (!p){ wrap.style.display = "none"; return; }
-  wrap.style.display = "";
-  info.innerHTML = `±${p.acc} m · <a href="${mapLink(p)}" target="_blank">${t("map")}</a>`;
-  if (!window.L){ el.innerHTML = `<div class="empty">${t("mapOffline")}</div>`; return; }
-  if (!maps[key]){
-    const m = L.map(el, {zoomControl:true, attributionControl:true, dragging:!L.Browser.mobile, tap:false, touchZoom:true, scrollWheelZoom:false});
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(m);
-    maps[key] = {m, layer:L.layerGroup().addTo(m)};
-  }
-  const {m, layer} = maps[key];
-  layer.clearLayers();
-  L.circle([p.lat,p.lng], {radius:Math.max(p.acc,15), weight:1, color: cls==="in"?"#15803d":"#b91c1c", fillOpacity:.1}).addTo(layer);
-  L.marker([p.lat,p.lng], {icon:L.divIcon({className:"", html:`<div class="pin ${cls}">${ch}</div>`, iconSize:[26,26], iconAnchor:[13,13]})}).addTo(layer);
-  setTimeout(() => { m.invalidateSize(); m.setView([p.lat,p.lng], 16); }, 60);
-}
-function showMap(r){
-  drawMap("mapIn", r.startLoc, "in", "E");
-  drawMap("mapOut", r.endLoc, "out", "S");
-  $("eLoc").textContent = (!r.startLoc && !r.endLoc) ? t("noLoc") : "";
 }
 /* Mientras haya una ventana abierta, el fondo no se mueve (iPhone/iPad incluidos) */
 let lockY = 0;
@@ -1377,10 +1336,10 @@ async function shareFile(blob, name, type){
 function exportCsv(){
   const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
   const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
-  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Importado","Verificado","Dispositivo","Notas","Lat_E","Lng_E","Lat_S","Lng_S"]];
+  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Importado","Verificado","Dispositivo","Notas"]];
   R.recs.forEach(r => { const s=new Date(r.start), e=new Date(r.end), w=workedMs(r);
     rows.push([S.settings.name,S.settings.userId,fmtDate(s),r.activity,r.client,r.ref,fmtTime(s),fmtTime(e),mins(breakParts(r).meal),mins(breakParts(r).rest),
-      fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.imported?"Sí":"",(r.bioIn&&r.bioOut)?"Sí":"",r.dev||"",r.notes,r.startLoc?.lat,r.startLoc?.lng,r.endLoc?.lat,r.endLoc?.lng]); });
+      fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.imported?"Sí":"",(r.bioIn&&r.bioOut)?"Sí":"",r.dev||"",r.notes]); });
   const csv = "﻿" + rows.map(r=>r.map(q).join(",")).join("\r\n");
   shareFile(new Blob([csv],{type:"text/csv"}), reportName(R)+".csv", "text/csv");
 }
@@ -1426,11 +1385,13 @@ function importJson(file){
         if (ids.has(r.id)) return;
         if (!validRecord(r)){ bad++; return; }
         // Quedan marcados como importados (se ven en Registros y en el PDF)
-        S.records.push(Object.assign({}, r, {imported: when, importedCheck: !!d.check}));
+        const copy = Object.assign({}, r, {imported: when, importedCheck: !!d.check});
+        delete copy.startLoc; delete copy.endLoc;                    // sin ubicación
+        S.records.push(copy);
         n++;
       });
       if (bad) alert(t("importSkipped") + bad);
-      if (!S.active && d.active) S.active = d.active;           // continuar turno abierto en este dispositivo
+      if (!S.active && d.active){ S.active = d.active; delete S.active.startLoc; delete S.active.endLoc; }           // continuar turno abierto en este dispositivo
       if (!S.settings.name) S.settings.name = d.settings?.name||"";
       if (!S.settings.userId) S.settings.userId = d.settings?.userId||"";
       if (!S.settings.logo && d.settings?.logo) S.settings.logo = d.settings.logo;
@@ -1494,7 +1455,7 @@ function bindSettings(){
   renderLogo();
   const s = S.settings;
   $("sName").value = s.name; $("sUser").value = s.userId; $("sLang").value = s.lang;
-  $("sGeo").checked = !!s.geo; $("sColor").value = s.color || "#0f766e";
+  $("sColor").value = s.color || "#0f766e";
   renderRemSettings();
   $("remIn").onchange = e => { rem().in = e.target.value || REM_DEFAULT.in; save(); renderRemSettings(); renderReminderWarn(); };
   $("remOut").onchange = e => { rem().out = e.target.value || REM_DEFAULT.out; save(); renderRemSettings(); renderReminderWarn(); };
@@ -1510,10 +1471,6 @@ function bindSettings(){
   $("sTheme").value = s.theme || "auto";
   $("sTheme").onchange = e => { s.theme = e.target.value; applyColor(); save(); };
   $("sColor").oninput = e => { s.color = e.target.value; applyColor(); save(); };
-  $("sGeo").onchange = e => {
-    s.geo = e.target.checked; save();
-    if (s.geo && navigator.geolocation) navigator.geolocation.getCurrentPosition(()=>{}, ()=>{ s.geo=false; e.target.checked=false; save(); });
-  };
 }
 const applyColor = () => {
   document.documentElement.style.setProperty("--accent", S.settings.color || "#0f766e");
@@ -1568,6 +1525,7 @@ restoreDraft();
 applyColor(); bindSettings();
 renderReport();
 renderAll();
+if (hadLocation) save();                         // guarda los datos ya sin ubicación
 protectData();
 
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));

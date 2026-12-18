@@ -4,24 +4,20 @@
    abra y funcione sin internet (registros, PDF, firma, vista previa).
    - App (index.html, config.js…): red primero (3 s); sin red → copia guardada.
    - Librerías (carpeta lib/ del repositorio, o cdnjs como respaldo): copia guardada primero.
-   - Mapas (OpenStreetMap): se guardan los que ya se vieron.
    - version.json: siempre de la red (para buscar actualizaciones).
    La versión llega en la dirección (sw.js?v=1.22.0): con cada versión nueva de la app
    se renueva sola la copia guardada. No hay que editar este archivo.
    ============================================================ */
 const CACHE = "time-registry-" + (new URL(location.href).searchParams.get("v") || "0");
-const TILES = "time-registry-tiles";
 const APP = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.png",
-  "lib/leaflet.min.js", "lib/leaflet.min.css", "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js",
+  "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js",
   "lib/pdf-lib.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js"];
 const LIBS = [
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
 ];
 
 self.addEventListener("install", e => {
@@ -38,7 +34,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE && k !== TILES) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);   // también borra mapas guardados antes
     await self.clients.claim();
   })());
 });
@@ -52,19 +48,6 @@ self.addEventListener("fetch", e => {
 
   // Buscar actualizaciones: siempre de la red
   if (url.pathname.endsWith("version.json")) return;
-
-  // Mapas: guardar los que se ven (máx. ~400 imágenes)
-  if (url.hostname.endsWith("tile.openstreetmap.org")){
-    e.respondWith((async () => {
-      const c = await caches.open(TILES), hit = await c.match(req);
-      if (hit) return hit;
-      try{ const r = await fetch(req); if (r.ok || r.type === "opaque"){ c.put(req, r.clone());
-             c.keys().then(ks => { if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => c.delete(k)); }); }
-           return r; }
-      catch(err){ return new Response("", {status:504}); }
-    })());
-    return;
-  }
 
   // Librerías: copia guardada primero
   if (url.hostname === "cdnjs.cloudflare.com"){
