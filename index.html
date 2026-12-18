@@ -152,6 +152,8 @@ details.rel[open] summary::before{transform:rotate(45deg)}
 .updbar span{flex:1}.updbar button{padding:8px 12px}
 .offchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb, var(--notice) 18%, var(--card));color:var(--text);border:1px solid var(--notice)}
 input.missing{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent)}
+#editActiveBtn{border:1.5px solid var(--ink-accent);padding:10px 14px}   /* botón Editar con contorno */
+#editActiveBtn:active{background:color-mix(in srgb, var(--accent) 10%, transparent)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -408,8 +410,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.28.0";
+const APP_VERSION = "1.28.1";
 const RELEASE_NOTES = {
+  "1.28.1": {date:"2026-12-18", es:"El botón “Editar” de la pantalla principal ahora tiene contorno.",
+            en:"The “Edit” button on the main screen now has an outline."},
   "1.28.0": {date:"2026-12-18", es:"Avisos con nuevo estilo (azul de forma predeterminada) y color personalizable en Ajustes → Empleado → Color de avisos, con muestra en vivo.",
             en:"Alerts with a new style (blue by default) and a customizable color in Settings → Employee → Alert color, with a live preview."},
   "1.27.1": {date:"2026-12-18", es:"Si “Hasta” queda vacío, aparece un aviso de que las alarmas se repetirán sin fecha final.",
