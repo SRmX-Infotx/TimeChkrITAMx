@@ -130,9 +130,9 @@ body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--muted);margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--toast);color:var(--bg);
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:color-mix(in srgb, var(--notice) 20%, var(--card));color:var(--text);border:1px solid var(--notice);box-shadow:0 4px 16px rgba(0,0,0,.18);
   padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
-.toast.on{opacity:.95}
+.toast.on{opacity:1}
 .warnbox{background:color-mix(in srgb, var(--notice) 14%, var(--card));color:var(--text);border-left:4px solid var(--notice);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;text-align:left}
 .switch{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .switch input{width:auto;transform:scale(1.3)}
@@ -148,12 +148,16 @@ details.rel[open] summary::before{transform:rotate(45deg)}
 .logobox:has(img){background:#fff}  /* el logo se ve sobre blanco, como en el PDF */
 .logobox img{max-height:100%;max-width:100%;object-fit:contain}
 .steps{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.5}.steps li{margin-bottom:6px}
-.updbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.updbar{display:flex;align-items:center;gap:10px;background:color-mix(in srgb, var(--notice) 14%, var(--card));color:var(--text);border:1px solid color-mix(in srgb, var(--notice) 35%, transparent);border-left:4px solid var(--notice);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px}
 .updbar span{flex:1}.updbar button{padding:8px 12px}
 .offchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb, var(--notice) 18%, var(--card));color:var(--text);border:1px solid var(--notice)}
-input.missing{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent)}
+input.missing{border-color:var(--notice);box-shadow:0 0 0 3px color-mix(in srgb, var(--notice) 25%, transparent)}
 #editActiveBtn{border:1.5px solid var(--ink-accent);padding:10px 14px}   /* botón Editar con contorno */
 #editActiveBtn:active{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+#dlg{align-items:center;padding:16px}
+.dlgsheet{max-width:440px;border-radius:16px;border-top:5px solid var(--notice);padding:18px 16px 16px}
+#dlgMsg{margin:0 0 6px;font-size:16px;line-height:1.45;white-space:pre-line}
+#dlgInput{margin-top:10px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -368,6 +372,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
   </div>
 </div></div>
 
+<!-- Ventana de avisos de la app (reemplaza alert / confirm / prompt del sistema) -->
+<div class="modal" id="dlg"><div class="sheet dlgsheet">
+  <p id="dlgMsg"></p>
+  <input id="dlgInput" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" hidden>
+  <div class="btns">
+    <button class="pri" id="dlgOk" style="flex:1">OK</button>
+    <button id="dlgCancel" style="flex:1"></button>
+  </div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -408,8 +422,12 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.28.3";
+const APP_VERSION = "1.28.5";
 const RELEASE_NOTES = {
+  "1.28.5": {date:"2026-12-18", es:"Todos los avisos usan el color elegido: mensajes emergentes, campo faltante, nota del detalle de registro y nuevas ventanas propias de la app en lugar de las del sistema (código de administrador, confirmaciones y alertas).",
+            en:"All alerts use the chosen color: pop-up messages, missing field, record-detail note and new in-app windows instead of system ones (administrator code, confirmations and alerts)."},
+  "1.28.4": {date:"2026-12-18", es:"La barra de nueva versión usa el color elegido para los avisos.",
+            en:"The new-version bar uses the color chosen for alerts."},
   "1.28.3": {date:"2026-12-18", es:"Las actividades se muestran en el idioma elegido (también en el PDF y el CSV).",
             en:"Activities are shown in the chosen language (also in the PDF and the CSV)."},
   "1.28.2": {date:"2026-12-18", es:"Ajustes → Versión ya no muestra el origen de las librerías.",
@@ -597,7 +615,7 @@ function load(){
 function save(){
   S.updated = new Date().toISOString();
   const json = JSON.stringify(S, (k,v)=> k==="_persisted" ? undefined : v);
-  try{ localStorage.setItem(KEY, json); }catch(e){ alert(e.message); }
+  try{ localStorage.setItem(KEY, json); }catch(e){ uiAlert(e.message); }
   idbPut(json);                                   // copia de seguridad interna
   renderFooter();
 }
@@ -846,7 +864,7 @@ async function bioVerify(){
 async function guard(){
   if (S.settings.bio) return await bioVerify();
   if (CFG.requireBiometric && bioSupported){
-    if (!confirm(t("bioRequired"))) return false;
+    if (!(await uiConfirm(t("bioRequired")))) return false;
     return await bioEnroll();
   }
   return true;                                   // dispositivo sin Face ID / huella: se permite, sin verificación
@@ -874,16 +892,16 @@ async function pbkdf2hex(code, saltHex, iterations){
 /* Pide el código de administrador. Tras 5 intentos fallidos se bloquea 10 minutos. */
 async function askAdmin(){
   const ac = CFG.adminCode;
-  if (!(ac && ac.salt && ac.hash) && !CFG.adminCodeHash){ alert(t("noAdminCode")); return false; }
+  if (!(ac && ac.salt && ac.hash) && !CFG.adminCodeHash){ await uiAlert(t("noAdminCode")); return false; }
   const lock = S.adminLock || {fails:0, until:0};
-  if (Date.now() < lock.until){ alert(t("adminLocked").replace("{m}", Math.ceil((lock.until-Date.now())/60000))); return false; }
-  const code = prompt(t("askAdminCode")); if (!code) return false;
+  if (Date.now() < lock.until){ await uiAlert(t("adminLocked").replace("{m}", Math.ceil((lock.until-Date.now())/60000))); return false; }
+  const code = await uiPrompt(t("askAdminCode")); if (!code) return false;
   const ok = (ac && ac.salt && ac.hash)
     ? await pbkdf2hex(code.trim(), ac.salt, Number(ac.iterations) || 310000) === String(ac.hash).toLowerCase()
     : await sha256hex(code.trim()) === CFG.adminCodeHash;
   if (!ok){
     lock.fails++; if (lock.fails >= 5){ lock.until = Date.now() + 10*60000; lock.fails = 0; }
-    S.adminLock = lock; save(); alert(t("badAdminCode")); return false;
+    S.adminLock = lock; save(); await uiAlert(t("badAdminCode")); return false;
   }
   S.adminLock = {fails:0, until:0}; save();
   return true;
@@ -900,7 +918,7 @@ async function adminBioReset(){
   delete S.settings.bio;
   (S.bioResets = S.bioResets || []).push(new Date().toISOString());
   save(); renderSecurity();
-  if (bioSupported && confirm(t("bioResetNow"))) await bioEnroll();
+  if (bioSupported && await uiConfirm(t("bioResetNow"))) await bioEnroll();
   else toast(t("bioResetDone"));
 }
 function deviceId(){
@@ -1092,7 +1110,7 @@ function openEdit(id){
     $(k).disabled = view || (mode==="active" && ["eIn","eMeal","eRest"].includes(k)));
   $("eSave").style.display = view ? "none" : "";
   $("eCancel").textContent = view ? t("close") : t("cancel");
-  $("eRule").innerHTML = view ? t("viewRule") : t("activeRule");
+  $("eRule").innerHTML = `<div class="warnbox">${view ? t("viewRule") : t("activeRule")}</div>`;
   $("editModal").classList.add("on");
 }
 async function saveEdit(){
@@ -1113,6 +1131,30 @@ new MutationObserver(() => {
     body.classList.remove("locked"); body.style.top = ""; window.scrollTo(0, lockY);
   }
 }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
+/* Ventanas propias de la app con el color de avisos.
+   uiAlert(msg) · uiConfirm(msg) → true/false · uiPrompt(msg) → texto o null */
+let dlgResolve = null;
+function uiDialog(msg, mode){
+  return new Promise(res => {
+    if (dlgResolve) dlgResolve(mode === "confirm" ? false : null);      // cierra una anterior
+    dlgResolve = res;
+    $("dlgMsg").textContent = msg;
+    const inp = $("dlgInput"); inp.hidden = mode !== "prompt"; inp.value = "";
+    $("dlgOk").textContent = mode === "alert" ? "OK" : (S.settings.lang==="en" ? "Accept" : "Aceptar");
+    $("dlgCancel").textContent = t("cancel"); $("dlgCancel").hidden = mode === "alert";
+    $("dlg").classList.add("on");
+    setTimeout(() => (mode === "prompt" ? inp : $("dlgOk")).focus(), 50);
+  });
+}
+function dlgClose(ok){
+  const mode = !$("dlgInput").hidden ? "prompt" : $("dlgCancel").hidden ? "alert" : "confirm";
+  const val = mode === "prompt" ? (ok ? $("dlgInput").value : null) : mode === "confirm" ? !!ok : undefined;
+  $("dlg").classList.remove("on");
+  const r = dlgResolve; dlgResolve = null; if (r) r(val);
+}
+const uiAlert = msg => uiDialog(msg, "alert");
+const uiConfirm = msg => uiDialog(msg, "confirm");
+const uiPrompt = msg => uiDialog(msg, "prompt");
 const closeEdit = () => { $("editModal").classList.remove("on"); editing = null; };
 
 /* ---------------- Reporte ---------------- */
@@ -1189,7 +1231,7 @@ const dmyDot = d => `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear(
 let pdfBlob = null, pdfFileName = "";
 async function exportPdf(){
   const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
-  if (!window.jspdf) return alert(t("noPdfLib"));
+  if (!window.jspdf) return uiAlert(t("noPdfLib"));
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14, R_ = W - M;
@@ -1436,10 +1478,10 @@ function importJson(file){
       const d = JSON.parse(fr.result);
       if (d.app !== "checador" || !Array.isArray(d.records)) throw 0;
       const bu = (d.settings?.userId||"").toUpperCase();
-      if (S.settings.userId && bu && bu !== S.settings.userId){ alert(t("otherUser")); return; }
+      if (S.settings.userId && bu && bu !== S.settings.userId){ await uiAlert(t("otherUser")); return; }
       // Integridad: respaldos nuevos llevan "check"; si no coincide, el archivo fue modificado
-      if (d.check){ if (await backupCheck(d) !== d.check){ alert(t("backupTampered")); return; } }
-      else if (!confirm(t("backupNoCheck"))) return;
+      if (d.check){ if (await backupCheck(d) !== d.check){ await uiAlert(t("backupTampered")); return; } }
+      else if (!(await uiConfirm(t("backupNoCheck")))) return;
       const ids = new Set(S.records.map(r=>r.id)); let n = 0, bad = 0;
       const when = new Date().toISOString();
       d.records.forEach(r => {
@@ -1451,13 +1493,13 @@ function importJson(file){
         S.records.push(copy);
         n++;
       });
-      if (bad) alert(t("importSkipped") + bad);
+      if (bad) await uiAlert(t("importSkipped") + bad);
       if (!S.active && d.active){ S.active = d.active; delete S.active.startLoc; delete S.active.endLoc; }           // continuar turno abierto en este dispositivo
       if (!S.settings.name) S.settings.name = d.settings?.name||"";
       if (!S.settings.userId) S.settings.userId = d.settings?.userId||"";
       if (!S.settings.logo && d.settings?.logo) S.settings.logo = d.settings.logo;
       save(); renderAll(); toast(t("imported") + n);
-    }catch(e){ alert(t("importBad")); }
+    }catch(e){ uiAlert(t("importBad")); }
   };
   fr.readAsText(file);
 }
@@ -1482,7 +1524,7 @@ async function checkUpdates(auto){
         bar.hidden = false;
         $("updNow").onclick = () => applyUpdate(v.version);
         $("updLater").onclick = () => { bar.hidden = true; };
-      } else if (confirm(`${t("newVer")}${v.version}. ${t("reloadQ")}`)) applyUpdate(v.version);
+      } else if (await uiConfirm(`${t("newVer")}${v.version}. ${t("reloadQ")}`)) applyUpdate(v.version);
     } else if (!auto) toast(t("upToDate"));
   }catch(e){ if (!auto) toast(t("updErr")); }
 }
@@ -1507,7 +1549,7 @@ function pickLogo(file){
       S.settings.logo = c.toDataURL("image/png");
       save(); renderLogo(); toast(t("saved"));
     };
-    img.onerror = () => alert(t("logoBad"));
+    img.onerror = () => uiAlert(t("logoBad"));
     img.src = fr.result;
   };
   fr.readAsDataURL(file);
@@ -1597,7 +1639,10 @@ $("mainBtn").onclick = onMain;
 $("mealBtn").onclick = () => onBreak("meal");
 $("restBtn").onclick = () => onBreak("rest");
 $("editActiveBtn").onclick = () => openEdit("__active");
-document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("on"); }));
+document.querySelectorAll(".modal:not(#dlg)").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("on"); }));
+$("dlgOk").onclick = () => dlgClose(true); $("dlgCancel").onclick = () => dlgClose(false);
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) dlgClose(false); });
+$("dlgInput").addEventListener("keydown", e => { if (e.key === "Enter") dlgClose(true); });
 $("eSave").onclick = saveEdit; $("eCancel").onclick = closeEdit; 
 $("rWeek").onchange = renderReport;
 $("pdfBtn").onclick = exportPdf; $("csvBtn").onclick = exportCsv;
@@ -1609,7 +1654,7 @@ $("importFile").onchange = e => { if (e.target.files[0]) importJson(e.target.fil
 $("updBtn").onclick = () => checkUpdates(false);
 $("logoPick").onclick = () => $("logoFile").click();
 $("logoFile").onchange = e => { pickLogo(e.target.files[0]); e.target.value = ""; };
-$("logoDel").onclick = () => { if (confirm(t("logoConfirm"))){ delete S.settings.logo; save(); renderLogo(); } };
+$("logoDel").onclick = async () => { if (await uiConfirm(t("logoConfirm"))){ delete S.settings.logo; save(); renderLogo(); } };
 $("remCalBtn").onclick = addRemindersToCalendar;
 $("remTo").addEventListener("input", renderNoEndNote); $("remTo").addEventListener("change", renderNoEndNote);
 $("remDelBtn").onclick = openRemDelete;
