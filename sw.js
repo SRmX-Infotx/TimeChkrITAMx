@@ -3,7 +3,7 @@
    Guarda en el dispositivo la app y todas sus herramientas para que
    abra y funcione sin internet (registros, PDF, firma, vista previa).
    - App (index.html, config.js…): red primero (3 s); sin red → copia guardada.
-   - Librerías (carpeta lib/ del repositorio, o cdnjs como respaldo): copia guardada primero.
+   - Librerías (carpeta lib/ del repositorio): copia guardada primero. cdnjs solo si faltara lib/.
    - version.json: siempre de la red (para buscar actualizaciones).
    La versión llega en la dirección (sw.js?v=1.22.0): con cada versión nueva de la app
    se renueva sola la copia guardada. No hay que editar este archivo.
@@ -11,21 +11,14 @@
 const CACHE = "time-registry-" + (new URL(location.href).searchParams.get("v") || "0");
 const APP = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "logo.png",
   "lib/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js",
-  "lib/pdf-lib.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js"];
-const LIBS = [
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
-];
+  "lib/pdf-lib.min.js", "lib/pdf.min.mjs", "lib/pdf.worker.min.mjs"];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     // Uno por uno: si alguno falla (p. ej. no hay logo.png) los demás se guardan igual
-    await Promise.all([...APP, ...LIBS].map(async url => {
-      try{ const r = await fetch(url, {cache:"reload", mode: url.startsWith("http") ? "cors" : "same-origin"});
+    await Promise.all(APP.map(async url => {
+      try{ const r = await fetch(url, {cache:"reload", mode: "same-origin"});
            if (r.ok) await c.put(url, r); }catch(err){}
     }));
     self.skipWaiting();

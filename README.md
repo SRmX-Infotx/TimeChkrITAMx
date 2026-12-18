@@ -7,9 +7,9 @@ App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la 
 - `config.js` — lo que configura el dueño del repo:
   - `weeklyHours`: horas de trabajo a la semana.
   - `adminCode`: huella PBKDF2 del código de administrador (desbloquea nombre e ID y restablece Face ID / huella). Para cambiar el código abre `hash.html` en el sitio, genera un código nuevo y pega el bloque aquí.
-  - `requireBiometric`: `true` para exigir Face ID / huella al checar.
+  - `requireBiometric`: `true` para exigir Face ID / huella al registrar.
 - `hash.html` — generador del código de administrador y su huella.
-- `libs.html` — descarga las librerías (PDF, firma digital, vista previa) en `lib.zip`. Descomprímelo y sube la carpeta `lib/` junto a `index.html`; así la app no depende de un servidor externo.
+- `lib/` — librerías del PDF (jsPDF, AutoTable, pdf-lib, pdf.js) con sus licencias en `lib/LICENSES.txt`. Van dentro del repositorio para no depender de servidores externos.
 - `nfc-test.html` — prueba si unas tarjetas NFC son llaves FIDO2.
 - `sw.js`, `manifest.webmanifest`, íconos — permiten que la app funcione sin internet y se instale como app. No hay que editarlos: la copia sin conexión se renueva sola con cada versión.
 - `version.json` — versión publicada; el botón "Buscar actualizaciones" la compara con la instalada.
@@ -20,4 +20,4 @@ App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la 
 2. Cambia `version` en `version.json` al mismo número.
 3. Sube los cambios al repositorio.
 
-Los registros se guardan solo en el dispositivo del empleado. Para pasarlos a otro dispositivo: Ajustes → Guardar archivo / Abrir archivo.
+Los registros se guardan solo en el dispositivo del empleado. Para pasarlos a otro dispositivo: Ajustes → Guardar respaldo / Abrir respaldo.
