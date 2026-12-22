@@ -1,23 +1,45 @@
-# Time Registry
+# Expenses Report app: GitHub Pages deployment
 
-App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la oficina.
+Files: index.html, styles.css, app.js, translations.js, releases.js, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
+The `lib` folder (PDF and ZIP libraries) goes next to these files. There is no `logo.png`: each user chooses the PDF logo in Settings → PDF logo.
 
-## Archivos
-- `index.html` — la app completa.
-- `config.js` — lo que configura el dueño del repo:
-  - `weeklyHours`: horas de trabajo a la semana.
-  - `adminCode`: huella PBKDF2 del código de administrador (desbloquea nombre e ID y restablece Face ID / huella). Para cambiar el código abre `hash.html` en el sitio, genera un código nuevo y pega el bloque aquí.
-  - `requireBiometric`: `true` para exigir Face ID / huella al registrar.
-- `hash.html` — generador del código de administrador y su huella.
-- `lib/` — librerías del PDF (jsPDF, AutoTable, pdf-lib, pdf.js) con sus licencias en `lib/LICENSES.txt`. Van dentro del repositorio para no depender de servidores externos.
-- `nfc-test.html` — prueba si unas tarjetas NFC son llaves FIDO2.
-- `sw.js`, `manifest.webmanifest`, íconos — permiten que la app funcione sin internet y se instale como app. No hay que editarlos: la copia sin conexión se renueva sola con cada versión.
-- `version.json` — versión publicada; el botón "Buscar actualizaciones" la compara con la instalada.
-- `logo.png` — (opcional) logo para la esquina del PDF.
+## Publish
+1. Create a public GitHub repository (e.g. `expenses`).
+2. Upload all the files to the root of the repository (Add file > Upload files > Commit).
+3. Settings > Pages > Source "Deploy from a branch", Branch `main`, folder `/ (root)`, Save.
+4. After about a minute the app is at https://<account>.github.io/<repository>/
+5. Employees open the link and choose Add to Home Screen (iPhone: Share > Add to Home Screen; Android: menu > Install app).
 
-## Publicar una nueva versión
-1. Cambia `APP_VERSION` y agrega la nota en `RELEASE_NOTES` dentro de `index.html`.
-2. Cambia `version` en `version.json` al mismo número.
-3. Sube los cambios al repositorio.
+## Owner settings (employees cannot change these)
+- `config.js`: the PDF header box (document title, area, department, document date, version, initials, accent color).
+  Edit the file on GitHub and commit. Devices pick up the change the next time they open the app with internet.
+- The PDF logo is **not** in the repository (removed for information security). Each user adds it in Settings → PDF logo; send them the logo file by email. Do not upload `logo.png` again.
 
-Los registros se guardan solo en el dispositivo del empleado. Para pasarlos a otro dispositivo: Ajustes → Guardar respaldo / Abrir respaldo.
+## Updating the app
+Replace the files in the repository. Employees can use Settings > Check for updates.
+If devices do not refresh, change `const V='expenses-v104'` in sw.js to a new number.
+
+## Notes
+- Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
+- The first visit needs internet (to install the app and its `lib` folder); after that the app works offline.
+- Free GitHub Pages sites are public. The app holds no company data, but anyone with the link can open it.
+
+
+## Code guide (for whoever maintains the app)
+- `index.html` - only the page markup (screens, forms, buttons).
+- `styles.css` - all the looks (colors, layout, iPhone/iPad sizes).
+- `app.js` - all the logic. It starts with a table of contents; each section has a banner and the main functions have a one-line comment. `BUILD` (version date) is at the top.
+- `releases.js` - the release notes shown in Settings (newest first).
+- `translations.js` - the Spanish texts (`ES`) and patterns (`RULES`). Fix a translation here.
+- `config.js` - owner-only PDF header.
+- `lib/` - PDF and ZIP libraries (served from the repository, see `lib/README.md`).
+- `sw.js` - offline support. Change `V` whenever you publish a new version.
+To publish a new version: add an entry at the top of `RELEASES` in `releases.js` (version number + notes in English and Spanish; the Settings tab shows them), change `BUILD`, the `?v=...` of the four files in `index.html` and the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
+
+## Continue a report on another device
+Reports live only on the device where they were typed. On the Reports tab, **Save report to file** creates a `.json` file with the whole report (fields, expenses, tickets and invoices). On the Archived tab, **Export all archived reports (ZIP)** puts one `.json` per archived report in a ZIP. Use **Open reports from file (.json / .zip)** on the other device.
+
+Every report has a version number and the date of its last change (shown under the report list). When importing, each report is compared with the one on the device: new reports and newer versions are imported; out-of-date files are flagged (a single file asks before replacing; in a ZIP they are skipped).
+
+## Using the app on a PC
+Open the same address in Chrome, Edge, Safari or Firefox. In Chrome or Edge you can install it with the *Install app* icon in the address bar, so it opens in its own window. Data is saved only in that browser on that PC (like on a phone): use Settings → Security backup and keep the ZIP outside the PC's browser (OneDrive, a network folder). On a PC, files are usually saved with *Download* instead of *Share*.
