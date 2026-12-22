@@ -590,8 +590,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.32.2";
+const APP_VERSION = "1.32.3";
 const RELEASE_NOTES = {
+  "1.32.3": {date:"2026-12-22", es:"Corrección de actualizaciones: al tocar Actualizar, la app descarga la versión nueva directo del servidor, comprueba que sea la correcta, borra las copias viejas de la app (tus registros no se tocan) y la abre. Si GitHub todavía está publicando la versión, te avisa para intentar en unos minutos. El modo sin conexión ya no se queda con una versión vieja cuando la red es lenta. Esta versión incluye un sw.js nuevo.",
+            en:"Update fix: tapping Update downloads the new version straight from the server, checks it’s the right one, clears old app copies (your records aren’t touched) and opens it. If GitHub is still publishing the version, it tells you to try again in a few minutes. Offline mode no longer sticks to an old version when the network is slow. This version includes a new sw.js."},
   "1.32.2": {date:"2026-12-22", es:"Corrección: el botón Registrar salida/entrada podía no responder en iPhone (app en la pantalla de inicio). Ahora, si una verificación de Face ID se quedó pendiente (por ejemplo, al cambiar de app mientras se mostraba), se cancela y se vuelve a pedir; hay un tiempo límite para que el botón nunca se quede sin respuesta; el botón muestra “Verificando…” mientras espera; los botones principales funcionan aunque algo falle al abrir la app, y cualquier error se muestra en un aviso.",
             en:"Fix: the Clock out/in button could stop responding on iPhone (app on the Home Screen). Now, if a Face ID check was left pending (e.g. switching apps while it was showing), it’s cancelled and asked again; there’s a time limit so the button never hangs; the button shows “Verifying…” while waiting; the main buttons work even if something fails when opening the app, and any error is shown in a notice."},
   "1.32.1": {date:"2026-12-22", es:"Revisión de diseño en distintos teléfonos, tabletas y computadoras: el cronómetro ya no se encima con un cliente de nombre largo; el título y el nombre del encabezado no se parten (si no cabe, se recorta el nombre y el ID siempre se ve); en pantallas angostas los campos pasan a una columna para que no se corten la actividad, el cliente, las horas ni las fechas; campos alineados cuando una etiqueta ocupa dos líneas; flechas de semana y casilla de avisos más fáciles de tocar; en iPad y computadora el encabezado y el menú se alinean con el contenido; en el teléfono en horizontal el menú es más bajo y los botones no tapan la pantalla; el menú se oculta mientras escribes para que en iPhone no se quede flotando a media pantalla al cerrar el teclado; colores de respaldo para navegadores antiguos.",
@@ -741,7 +743,7 @@ const T = {
   
   invalid:"Revisa la fecha y las horas.",
   imported:"Registros importados: ",importBad:"El archivo no es un respaldo válido de Time Registry.",
-  upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",
+  upToDate:"Tienes la versión más reciente.",newVer:"Hay una nueva versión: ",reloadQ:"¿Actualizar ahora?",updErr:"No se pudo buscar actualizaciones (sin conexión).",updating:"Actualizando…",updPending:"La versión nueva todavía se está publicando en el servidor. Intenta de nuevo en unos minutos.",
   manual:"manual",
   noPdfLib:"El generador de PDF aún no está guardado en este dispositivo. Abre la app una vez con internet.",noData:"No hay registros en este periodo.",
   pdfPeriod:"Periodo",pdfHours:"Horas",
@@ -769,7 +771,7 @@ const T = {
   
   invalid:"Check the date and times.",
   imported:"Records imported: ",importBad:"This file is not a valid Time Registry backup.",
-  upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",
+  upToDate:"You have the latest version.",newVer:"A new version is available: ",reloadQ:"Update now?",updErr:"Couldn't check for updates (offline).",updating:"Updating…",updPending:"The new version is still being published on the server. Try again in a few minutes.",
   manual:"manual",
   noPdfLib:"The PDF generator isn’t saved on this device yet. Open the app once with internet.",noData:"No records in this period.",
   pdfPeriod:"Period",pdfHours:"Hours",
@@ -1830,10 +1832,28 @@ const cmpVer = (a,b) => { const x=a.split(".").map(Number), y=b.split(".").map(N
    - Manual (botón en Ajustes): avisa si ya tienes la última versión o si no hay conexión.
    - Automática (5 s después de abrir la app): silenciosa; solo si hay versión nueva muestra
      una barra arriba con el botón "Actualizar". Los registros no se pierden al actualizar. */
+/* Actualizar de forma segura:
+   1) copia de tus datos justo antes de actualizar;
+   2) se descarga la versión nueva directo del servidor (sin copias guardadas) y se comprueba
+      que de verdad sea la nueva — GitHub Pages puede tardar unos minutos en publicarla;
+   3) se borran las copias viejas de la app (no tus registros) y el service worker anterior;
+   4) se abre la versión nueva. El service worker nuevo vuelve a preparar el modo sin conexión. */
+let updating = false;
 async function applyUpdate(ver){
-  try{ await idbPut(JSON.stringify(S), KEY + ".preupdate"); }catch(e){}     // copia justo antes de actualizar
-  try{ const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); }catch(e){}
-  location.replace(location.pathname + "?v=" + ver);
+  if (updating) return; updating = true;
+  const btn = document.getElementById("updNow"); if (btn){ btn.disabled = true; btn.textContent = t("updating"); }
+  toast(t("updating"));
+  try{
+    try{ save(); await idbPut(JSON.stringify(S), KEY + ".preupdate"); }catch(e){}
+    const target = location.pathname + "?v=" + ver;
+    const r = await fetch(target, {cache:"reload"});
+    const html = r.ok ? await r.text() : "";
+    if (!html.includes(`APP_VERSION = "${ver}"`)){ toast(t("updPending")); return; }
+    if ("caches" in window){ for (const k of await caches.keys()) if (k.startsWith("time-registry-")) await caches.delete(k); }
+    if (navigator.serviceWorker){ for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister(); }
+    location.replace(target);
+  }catch(e){ toast(t("updErr")); }
+  finally{ updating = false; if (btn){ btn.disabled = false; btn.textContent = t("updNow"); } }
 }
 async function checkUpdates(auto){
   try{
@@ -2050,7 +2070,7 @@ async function renderOffline(){
   $("offNow").textContent = ready ? t("yes") : t("offPreparing");
 }
 if ("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=" + APP_VERSION).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, {updateViaCache:"none"}).catch(()=>{});
   navigator.serviceWorker.addEventListener("controllerchange", renderOffline);
 }
 window.addEventListener("online", renderOffline); window.addEventListener("offline", renderOffline);
