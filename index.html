@@ -56,7 +56,7 @@ header h1{font-size:18px;margin:0;flex:1}
 header .who{font-size:13px;color:var(--muted)}
 main{max-width:720px;margin:0 auto;padding:calc(var(--headh, 60px) + 16px) 16px calc(90px + var(--safe-b))}
 /* Barra de título fija (como el menú inferior): al deslizar o al "rebotar" en iPhone solo se mueve el contenido */
-html{scroll-padding-top:calc(var(--headh, 60px) + 8px);scroll-padding-bottom:calc(var(--navh, 64px) + 8px)}
+
 .tab{display:none}.tab.on{display:block}
 #tab-clock.on{display:flex;flex-direction:column}
 #tab-clock.offMode #startFields{order:1}#tab-clock.offMode .actions{order:2;margin-bottom:14px}#tab-clock.offMode .dash{order:3}   /* fuera de turno: primero los campos y el botón */
@@ -66,12 +66,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);
   border-radius:10px;background:var(--field);color:var(--text)}
 textarea{min-height:64px;resize:vertical}
+/* Todos los cuadros de una línea (texto, número, fecha, hora y listas) miden lo mismo: 44 px,
+   el alto del cuadro de texto, que era el más pequeño. */
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),select{
+  height:44px;min-height:44px;padding-top:0;padding-bottom:0;line-height:normal}
+input::-webkit-date-and-time-value{text-align:left;margin:0;line-height:42px}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{margin:0}
 /* iPhone/iPad: los campos de fecha/hora traen ancho mínimo y texto centrado propios de Safari */
 input,select,textarea{min-width:0;max-width:100%;display:block;margin:0}
 [hidden]{display:none!important}
-input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left;line-height:1.3}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
-select{-webkit-appearance:none;appearance:none;min-height:46px;padding-right:36px;
+select{-webkit-appearance:none;appearance:none;padding-right:36px;
   background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%239aa4b2' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
 input[type=color]{height:46px;padding:4px;cursor:pointer}
 /* Campos que no se pueden modificar: fondo gris, texto atenuado, borde punteado y candado.
@@ -141,7 +147,13 @@ nav button.on .ni{background:color-mix(in srgb, var(--accent) 22%, transparent)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
 .modal{overscroll-behavior:contain}
-body.locked{position:fixed;left:0;right:0;overflow:hidden}
+/* "Armazón" tipo app: la página completa no se desliza; solo se desliza el contenido (#scroller).
+   Así la barra de título y el menú inferior nunca se mueven, ni siquiera con el rebote del iPhone. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+#scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;scroll-padding-top:calc(var(--headh, 60px) + 8px);scroll-padding-bottom:calc(var(--navh, 64px) + 8px)}
+#scroller.noscroll{overflow:hidden}             /* mientras hay una ventana abierta, el fondo no se mueve */
 .sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:18px 18px 0 0;
   padding:18px 16px calc(18px + var(--safe-b))}
 .sheet h3{margin:0 0 6px}
@@ -303,6 +315,7 @@ body.kb-open .actions{bottom:0}
   <span class="who" id="who"></span>
 </header>
 
+<div id="scroller">
 <main>
   <div id="updBanner" class="updbar" hidden></div>
   <!-- ============ PESTAÑA: CHECADOR ============ -->
@@ -506,6 +519,7 @@ body.kb-open .actions{bottom:0}
     <footer id="foot"></footer>
   </section>
 </main>
+</div>
 
 <nav>
   <button class="on" data-tab="clock"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-i="nClock">Tiempo</span></button>
@@ -623,8 +637,12 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.33.8";
+const APP_VERSION = "1.34.0";
 const RELEASE_NOTES = {
+  "1.34.0": {date:"2026-12-24", es:"La barra de título y el menú inferior ya no se mueven nunca: ahora solo se desliza el contenido entre ellas (como en una app nativa), también con el rebote del iPhone al llegar arriba o abajo y al cerrar el teclado.",
+            en:"The title bar and the bottom menu never move now: only the content between them scrolls (like a native app), including the iPhone bounce at the top or bottom and when the keyboard closes."},
+  "1.33.9": {date:"2026-12-24", es:"Todos los cuadros de una línea (actividad, cliente, orden, fecha, horas, minutos y listas de Ajustes) ahora tienen el mismo alto, el del cuadro de texto más pequeño, y sus etiquetas quedan alineadas.",
+            en:"All single-line fields (activity, client, order, date, times, minutes and Settings lists) now have the same height, that of the smallest text field, and their labels line up."},
   "1.33.8": {date:"2026-12-24", es:"Si config.js no se carga, Ajustes → Seguridad explica el motivo exacto: no está en el servidor (con la dirección donde debería estar), tiene un error de escritura (con la línea), o ya está bien y solo falta reabrir la app.",
             en:"If config.js doesn’t load, Settings → Security explains exactly why: it isn’t on the server (with the address where it should be), it has a typo (with the line), or it’s already fine and the app just needs reopening."},
   "1.33.7": {date:"2026-12-24", es:"Si cancelas Face ID / huella, el aviso ahora dice “Acción cancelada por el usuario.” en lugar de “No se pudo verificar”. Si se agota el tiempo, lo indica también.",
@@ -1590,14 +1608,10 @@ async function saveEdit(){
   save(); closeEdit(); renderAll(); toast(t("saved"));
 }
 /* Mientras haya una ventana abierta, el fondo no se mueve (iPhone/iPad incluidos) */
-let lockY = 0;
 new MutationObserver(() => {
-  const open = !!document.querySelector(".modal.on"), body = document.body;
-  if (open && !body.classList.contains("locked")){
-    lockY = window.scrollY; body.style.top = `-${lockY}px`; body.classList.add("locked");
-  } else if (!open && body.classList.contains("locked")){
-    body.classList.remove("locked"); body.style.top = ""; window.scrollTo(0, lockY);
-  }
+  const open = !!document.querySelector(".modal.on");
+  document.body.classList.toggle("locked", open);
+  $("scroller").classList.toggle("noscroll", open);
 }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["class"]});
 /* Ventanas propias de la app con el color de avisos.
    uiAlert(msg) · uiConfirm(msg) → true/false · uiPrompt(msg) → texto o null */
@@ -2114,7 +2128,7 @@ function showSettingsPage(k){
   document.querySelectorAll(".spage").forEach(pg => pg.hidden = pg.id !== "sp-" + k);
   $("foot").hidden = !!k;
   if (!k) renderSettingsList();
-  window.scrollTo(0,0);
+  $("scroller").scrollTo(0,0);
 }
 function renderSettingsList(){
   const st = S.settings, r = rem();
@@ -2136,7 +2150,7 @@ function showTab(name, page = null){
   document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id==="tab-"+name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===name));
   if (name==="report") renderReport();
-  window.scrollTo(0,0);
+  $("scroller").scrollTo(0,0);
 }
 let toastT; function toast(msg){ const el=$("toast"); el.textContent=msg; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),2600); }
 
@@ -2182,7 +2196,7 @@ protectData();
   document.addEventListener("focusout", e => { if (!typing(e.target)) return; clearTimeout(tm);
     tm = setTimeout(() => { if (typing(document.activeElement)) return;
       document.body.classList.remove("kb-open");
-      window.scrollTo(window.scrollX, window.scrollY);
+      window.scrollTo(0, 0);                       // iPhone: regresa la página a su lugar tras cerrar el teclado
       if (typeof setNavH === "function") setNavH(); }, 150); });
   if (window.visualViewport) visualViewport.addEventListener("resize", () => {
     if (!typing(document.activeElement)) document.body.classList.remove("kb-open"); });
