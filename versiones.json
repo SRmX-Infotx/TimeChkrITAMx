@@ -1,0 +1,154 @@
+[
+ {
+  "v": "1.18.0",
+  "f": "2026-12-27",
+  "c": [
+   "Con patas, elige si se mantiene el alto del mueble o el total"
+  ]
+ },
+ {
+  "v": "1.17.0",
+  "f": "2026-12-27",
+  "c": [
+   "Vista de diseñador en el 3D, con cotas y números de pieza que se muestran u ocultan",
+   "Cajones con laterales por dentro o por fuera, y base interna o externa",
+   "El armado de los cajones aparece en la secuencia de instalación"
+  ]
+ },
+ {
+  "v": "1.16.0",
+  "f": "2026-12-27",
+  "c": [
+   "Base debajo o entre los costados",
+   "Agarraderas que se mueven: arrastrando, con posiciones listas o con medida exacta",
+   "Patas en lugar de zócalo, con su altura, cantidad y tornillos"
+  ]
+ },
+ {
+  "v": "1.15.0",
+  "f": "2026-12-26",
+  "c": [
+   "Visor de PDF dentro de la app: guías, etiquetas, plano de corte, presupuesto y rótulos"
+  ]
+ },
+ {
+  "v": "1.14.0",
+  "f": "2026-12-26",
+  "c": [
+   "Reproducir la secuencia de instalación en 3D, con pausa, velocidad y salto de paso"
+  ]
+ },
+ {
+  "v": "1.13.0",
+  "f": "2026-12-26",
+  "c": [
+   "Página principal: seguir, crear, revisar proyectos y ajustes del taller",
+   "Los proyectos se guardan solos y muestran su estado",
+   "Secuencia de instalación: seis órdenes listos, uno propio y modo libre",
+   "Buscar, duplicar y marcar proyectos como terminados"
+  ]
+ },
+ {
+  "v": "1.12.0",
+  "f": "2026-12-26",
+  "c": [
+   "Luces separadas entre puertas, entre cajones y entre cajón y puerta, en general o por mueble"
+  ]
+ },
+ {
+  "v": "1.11.0",
+  "f": "2026-12-26",
+  "c": [
+   "Guía de armado paso a paso, en pantalla y en PDF",
+   "3D para instaladores con el número de cada pieza",
+   "3D para el cliente, limpio y con modo Presentar"
+  ]
+ },
+ {
+  "v": "1.10.0",
+  "f": "2026-12-26",
+  "c": [
+   "Montaje: junta varios muebles por pared, con guía y rótulos para los instaladores",
+   "Traer muebles ya hechos de otros proyectos",
+   "Ajustes por categorías que se pliegan y muestran un resumen",
+   "Etiquetas y lista de cortes con el número de cada mueble",
+   "Nueva plantilla: Alacena"
+  ]
+ },
+ {
+  "v": "1.9.0",
+  "f": "2026-12-26",
+  "c": [
+   "Número de versión y lista de cambios",
+   "Botón para volver a la versión anterior",
+   "Aviso al abrir un archivo hecho con una versión más nueva"
+  ]
+ },
+ {
+  "v": "1.8.0",
+  "f": "2026-12-26",
+  "c": [
+   "Funciona completa sin internet",
+   "Las actualizaciones esperan a que las confirmes"
+  ]
+ },
+ {
+  "v": "1.7.0",
+  "f": "2026-12-26",
+  "c": [
+   "En 3D, puertas y cajones se detienen al tocarse",
+   "Corregido: melamina del forro en muebles creados antes de esa opción",
+   "Corregido: suplementos de cajones interiores con bisagra de 165°"
+  ]
+ },
+ {
+  "v": "1.6.0",
+  "f": "2026-12-26",
+  "c": [
+   "Forro exterior a los lados y arriba"
+  ]
+ },
+ {
+  "v": "1.5.0",
+  "f": "2026-12-26",
+  "c": [
+   "Ancho del riel de cajón, general y por espacio",
+   "Techo entre los costados o encima de ellos"
+  ]
+ },
+ {
+  "v": "1.4.0",
+  "f": "2026-12-26",
+  "c": [
+   "Puertas que abren hacia arriba o hacia abajo"
+  ]
+ },
+ {
+  "v": "1.3.0",
+  "f": "2026-12-26",
+  "c": [
+   "Bisagras a elegir, con alturas de perforado"
+  ]
+ },
+ {
+  "v": "1.2.0",
+  "f": "2026-12-26",
+  "c": [
+   "Mover la vista 3D y acercar a cualquier punto"
+  ]
+ },
+ {
+  "v": "1.1.0",
+  "f": "2026-12-26",
+  "c": [
+   "Abrir cada puerta o cajón tocándolo en 3D"
+  ]
+ },
+ {
+  "v": "1.0.0",
+  "f": "2026-12-26",
+  "c": [
+   "Primera versión: diseño, cortes, tableros, presupuesto y etiquetas"
+  ]
+ }
+]
