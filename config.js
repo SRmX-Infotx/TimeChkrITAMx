@@ -13,5 +13,17 @@ window.APP_CONFIG = {
   adminCode: { salt: "2ca1cc8abdfb449cee2851faae8843c6", iterations: 310000, hash: "101c753ab8799ff66e7a643dd9472500310ad24cd86a3d563b1d5b2858ecc0db" },
 
   // true = Face ID / huella obligatorio para registrar en dispositivos que lo tengan.
-  requireBiometric: true
+  requireBiometric: true,
+
+  // Feriados de México (Ley Federal del Trabajo, art. 74): la app los calcula sola cada año.
+  // Pon false si no quieres usarlos.
+  mexicoHolidays: true,
+
+  // Feriados adicionales (jornadas electorales, días de la empresa…). Formato AAAA-MM-DD.
+  holidays: [
+    { date: "2027-06-06", name: "Jornada electoral federal", nameEn: "Federal election day" }
+  ],
+
+  // Feriados calculados que NO quieres contar (por fecha), p. ej. ["2027-05-01"]
+  removeHolidays: []
 };
