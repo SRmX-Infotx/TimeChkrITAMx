@@ -1,28 +1,13 @@
 {
- "name": "Taller de melamina",
- "short_name": "Melamina",
- "lang": "es",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "background_color": "#3558cc",
- "theme_color": "#3558cc",
- "icons": [
-  {
-   "src": "logo-m-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "logo-m-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  },
-  {
-   "src": "logo-m-maskable.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ]
+  "name": "Time Registry",
+  "short_name": "Time Registry",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }
