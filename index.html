@@ -237,7 +237,11 @@ input.missing{border-color:var(--notice);box-shadow:0 0 0 3px color-mix(in srgb,
 .cdRec .tx{flex:1;min-width:0}.cdRec .tx small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cdRec b{font-variant-numeric:tabular-nums}
 .wbar.hol{color:#dc2626}
-.officeBulk{flex-basis:100%;margin-top:6px;font-size:14px}                      /* otros registros del mismo día en el detalle */
+.dlgChoices{flex-direction:column}.dlgChoices button{width:100%}
+.officeBulk{flex-basis:100%;margin-top:6px;font-size:14px}
+.cday.picked{box-shadow:0 0 0 2.5px var(--ink-accent) inset;background-color:color-mix(in srgb, var(--accent) 14%, transparent)}
+.cday .pick{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1;color:var(--ink-accent);font-weight:800}
+.markBtns{margin-top:10px;flex-wrap:wrap}.markBtns button{flex:1 1 40%;color:#fff}.markBtns button[data-mark=vacation]:not(.ghost){color:#111 !important}.markBtns button.ghost{color:var(--ink-accent)}                      /* otros registros del mismo día en el detalle */
 .ebar{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:2px 0 6px}
 .erow1 .edate{flex:1.5}                         /* la fecha cabe en una línea aunque lleve candado */
 .dayScale{position:relative;height:16px;margin-top:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -632,10 +636,11 @@ body.kb-open .actions{bottom:0}
 <div class="modal" id="dlg"><div class="sheet dlgsheet">
   <p id="dlgMsg"></p>
   <input id="dlgInput" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" hidden>
-  <div class="btns">
+  <div class="btns" id="dlgStd">
     <button class="pri" id="dlgOk" style="flex:1">OK</button>
     <button id="dlgCancel" style="flex:1"></button>
   </div>
+  <div class="btns dlgChoices" id="dlgChoices" hidden></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -678,8 +683,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.37.0";
+const APP_VERSION = "1.38.0";
 const RELEASE_NOTES = {
+  "1.38.0": {date:"2026-12-27", es:"Marcas por día: en el Calendario, al tocar un día sin registros eliges “En oficina” o “Vacaciones” (o quitar la marca); con “Seleccionar días para marcar…” eliges varios días en el calendario y los marcas juntos. Al exportar el reporte (PDF o CSV), si en esa semana quedan días laborables sin registros ni marca, la app pregunta si fueron en oficina o de vacaciones (todos igual o uno por uno). Vacaciones se ven en amarillo y aparecen en el reporte y el PDF. Las marcas no cambian horas ni meta. Se quitó el botón de marcar todo el mes.",
+            en:"Day marks: in the Calendar, tapping a day without records lets you choose “At the office” or “Vacation” (or remove the mark); with “Select days to mark…” you pick several days on the calendar and mark them together. When exporting the report (PDF or CSV), if that week still has weekdays without records or a mark, the app asks whether they were at the office or on vacation (all the same or one by one). Vacation shows in yellow and appears in the report and PDF. Marks don’t change hours or the target. The mark-whole-month button was removed."},
   "1.37.0": {date:"2026-12-27", es:"Días en oficina: en el Calendario, al tocar un día sin registros puedes marcarlo como “En oficina (presencial)” (o quitar la marca), y con “Marcar días sin registro como oficina…” marcas de una vez los días laborables faltantes del mes. Se ven en rosa en el calendario, aparecen en el reporte y en el PDF como fila OFICINA. Solo son una marca: no cambian horas ni meta.",
             en:"Office days: in the Calendar, tapping a day without records lets you mark it as “At the office (on site)” (or remove the mark), and “Mark days without records as office…” marks all missing weekdays of the month at once. They show in pink on the calendar, appear in the report and in the PDF as an OFFICE row. They’re just a mark: they don’t change hours or the target."},
   "1.36.0": {date:"2026-12-27", es:"Las horas trabajadas ahora van de la entrada a la salida: la comida y los descansos ya no se descuentan, se registran solo como referencia. Esto aplica al cronómetro, a los totales del día y de la semana, al tiempo extra, al calendario, al reporte y al PDF (que lo indica con una nota).",
@@ -856,7 +863,7 @@ const T = {
   color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar respaldo",openFile:"Abrir respaldo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
-  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",refOnly:"referencia",officeDay:"En oficina (presencial)",officeDays:"Días en oficina",officeMark:"Marcar como día en oficina (presencial)",officeUnmark:"Quitar marca de oficina",officeMarked:"Marcado como día en oficina.",officeUnmarked:"Se quitó la marca de oficina.",officeBulk:"Marcar días sin registro como oficina…",officeBulkQ:"¿Marcar {n} día(s) laborables sin registros de {m} como «En oficina (presencial)»?\n{list}",officeBulkNone:"No hay días laborables sin registros por marcar en este mes.",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
+  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",refOnly:"referencia",vacationDay:"Vacaciones",vacationDays:"Días de vacaciones",markOffice:"En oficina",markVacation:"Vacaciones",markClear:"Quitar marca",markCleared:"Se quitó la marca.",vacationMarked:"Marcado como vacaciones ({n}).",pickDays:"Seleccionar días para marcar…",pickDone:"Terminar selección",pickHint:"Toca los días sin registros que quieras marcar.",pickedN:"{n} día(s) seleccionados",pickNo:"Ese día no se puede marcar (tiene registros, es feriado o es futuro).",unmarkedQ:"Estos días laborables no tienen registros ni marca:\n{list}\n\n¿Dónde estuviste?",allOffice:"Todos en oficina (presencial)",allVacation:"Todos de vacaciones",oneByOne:"Elegir uno por uno",leaveUnmarked:"Dejar sin marcar",whereQ:"¿en oficina o de vacaciones?",officeDay:"En oficina (presencial)",officeDays:"Días en oficina",officeMark:"Marcar como día en oficina (presencial)",officeUnmark:"Quitar marca de oficina",officeMarked:"Marcado como en oficina ({n}).",officeUnmarked:"Se quitó la marca de oficina.",officeBulk:"Marcar días sin registro como oficina…",officeBulkQ:"¿Marcar {n} día(s) laborables sin registros de {m} como «En oficina (presencial)»?\n{list}",officeBulkNone:"No hay días laborables sin registros por marcar en este mes.",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros o marcarlo como oficina o vacaciones. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
   date:"Fecha",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",checkIn:"Registrar entrada",checkOut:"Registrar salida",
@@ -884,7 +891,7 @@ const T = {
   color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save backup",openFile:"Open backup",version:"Version",installed:"Installed",checkUpd:"Check for updates",
-  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",refOnly:"reference",officeDay:"At the office (on site)",officeDays:"Days at the office",officeMark:"Mark as day at the office (on site)",officeUnmark:"Remove office mark",officeMarked:"Marked as a day at the office.",officeUnmarked:"Office mark removed.",officeBulk:"Mark days without records as office…",officeBulkQ:"Mark {n} weekday(s) without records in {m} as “At the office (on site)”?\n{list}",officeBulkNone:"There are no weekdays without records to mark this month.",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records. Colors = activity; red = holiday.",calEmpty:"No records this month",
+  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",refOnly:"reference",vacationDay:"Vacation",vacationDays:"Vacation days",markOffice:"At the office",markVacation:"Vacation",markClear:"Remove mark",markCleared:"Mark removed.",vacationMarked:"Marked as vacation ({n}).",pickDays:"Select days to mark…",pickDone:"Finish selecting",pickHint:"Tap the days without records you want to mark.",pickedN:"{n} day(s) selected",pickNo:"That day can’t be marked (it has records, is a holiday or is in the future).",unmarkedQ:"These weekdays have no records or mark:\n{list}\n\nWhere were you?",allOffice:"All at the office (on site)",allVacation:"All on vacation",oneByOne:"Choose one by one",leaveUnmarked:"Leave unmarked",whereQ:"at the office or on vacation?",officeDay:"At the office (on site)",officeDays:"Days at the office",officeMark:"Mark as day at the office (on site)",officeUnmark:"Remove office mark",officeMarked:"Marked as at the office ({n}).",officeUnmarked:"Office mark removed.",officeBulk:"Mark days without records as office…",officeBulkQ:"Mark {n} weekday(s) without records in {m} as “At the office (on site)”?\n{list}",officeBulkNone:"There are no weekdays without records to mark this month.",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records or mark it as office or vacation. Colors = activity; red = holiday.",calEmpty:"No records this month",
   date:"Date",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",checkIn:"Clock in",checkOut:"Clock out",
@@ -1492,7 +1499,7 @@ function renderDash(now = new Date()){
   const lastEnd = items.filter(r => r.end).map(r => new Date(r.end)).sort((x,y) => y - x)[0];
   $("dayRange").textContent = first ? `${fmtTime(new Date(first.start))} → ${open ? t("now") : fmtTime(lastEnd)}` : (viewToday ? "" : t("noRecs"));
   const hn = holidayName(d0);
-  $("dayTitle").textContent = (viewToday ? t("worked") : `${t("wd")[d0.getDay()]} ${pad(d0.getDate())}/${pad(d0.getMonth()+1)}`) + (hn ? ` · ${hn}` : "") + (!items.length && isOffice(d0) ? ` · ${t("officeDay")}` : "");
+  $("dayTitle").textContent = (viewToday ? t("worked") : `${t("wd")[d0.getDay()]} ${pad(d0.getDate())}/${pad(d0.getMonth()+1)}`) + (hn ? ` · ${hn}` : "") + (!items.length && markOf(d0) ? ` · ${t(markOf(d0) === "office" ? "officeDay" : "vacationDay")}` : "");
   $("dayBack").hidden = viewToday;
   let meal = 0, rest = 0, work = 0;
   items.forEach(r => { const p = breakParts(r, now); meal += p.meal; rest += p.rest; work += workedMs(r, now); });
@@ -1520,7 +1527,8 @@ const ACT_COLORS = {"FAT":"#2563eb","Instalación":"#0d9488","Puesta en marcha":
   "Soporte":"#ea580c","Viaje":"#0891b2","Oficina remota":"#64748b","Otro":"#a16207"};
 const actColor = a => ACT_COLORS[a] || "#a16207";
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
-let calMonth = null, calSel = null;
+let calMonth = null, calSel = null, calPicking = false;
+const calPick = new Set();                       // días elegidos en el modo "Seleccionar días"
 function dayActs(d){
   const d0 = startOfDay(d), d1 = addDays(d0, 1), m = {};
   const list = S.records.filter(r => { const a = new Date(r.start); return a >= d0 && a < d1; });
@@ -1536,43 +1544,64 @@ function renderCalendar(){
   $("calTitle").textContent = `${t("months")[mo]} ${y}`;
   const first = new Date(y, mo, 1), start = addDays(first, -((first.getDay() + 6) % 7));
   let html = [1,2,3,4,5,6,0].map(w => `<div class="calWd${w===0||w===6 ? " we" : ""}">${t("wd")[w].slice(0,2)}</div>`).join("");
-  const used = new Set(); let anyHol = false, usedOffice = false;
+  const used = new Set(), usedMarks = new Set(); let anyHol = false;
   for (let i = 0; i < 42; i++){
     const d = addDays(start, i);
     if (i >= 35 && d.getMonth() !== mo) break;
     const {acts} = dayActs(d), hn = holidayName(d), out = d.getMonth() !== mo, we = d.getDay() === 0 || d.getDay() === 6;
     acts.forEach(([a]) => used.add(a)); if (hn && !out) anyHol = true;
     let bg = "";
-    const off = !acts.length && isOffice(d);
+    const mk = !acts.length ? markOf(d) : null;
     if (acts.length) bg = `background:${hexA(actColor(acts[0][0]), A)};`;
-    else if (off) bg = `background:${hexA(OFFICE_COLOR, A)};`;
+    else if (mk) bg = `background:${hexA(MARK_COLOR[mk], A)};`;
     else if (hn) bg = `background:${hexA("#dc2626", dark ? .22 : .12)};`;
-    if (off && !out) usedOffice = true;
+    if (mk && !out) usedMarks.add(mk);
+    const picked = calPick.has(isoDay(d));
     const dots = acts.slice(1, 4).map(([a]) => `<i style="background:${actColor(a)}"></i>`).join("");
     const cls = ["cday", out && "out", we && "we", acts.length && "has", hn && "hol", hn && acts.length && "holwork",
-                 +d === +today && "today", calSel && +d === +calSel && "sel"].filter(Boolean).join(" ");
-    html += `<button class="${cls}" style="${bg}" data-d="${d.getTime()}" title="${esc(hn || "")}">${d.getDate()}${hn ? `<span class="hflag">${acts.length ? t("extraShort") : ""}</span>` : ""}<span class="dots">${dots}</span></button>`;
+                 +d === +today && "today", (calPicking ? picked : calSel && +d === +calSel) && "sel", picked && "picked"].filter(Boolean).join(" ");
+    html += `<button class="${cls}" style="${bg}" data-d="${d.getTime()}" title="${esc(hn || "")}">${picked ? `<span class="pick">✓</span>` : ""}${d.getDate()}${hn ? `<span class="hflag">${acts.length ? t("extraShort") : ""}</span>` : ""}<span class="dots">${dots}</span></button>`;
   }
   $("calGrid").innerHTML = html;
   $("calLegend").innerHTML = [...used].map(a => `<span><i style="background:${hexA(actColor(a), A + .25)}"></i>${esc(actLabel(a))}</span>`).join("")
-    + (usedOffice ? `<span><i style="background:${hexA(OFFICE_COLOR, A + .25)}"></i>${t("officeDay")}</span>` : "")
+    + [...usedMarks].map(k => `<span><i style="background:${hexA(MARK_COLOR[k], A + .25)}"></i>${t(k === "office" ? "officeDay" : "vacationDay")}</span>`).join("")
     + (anyHol ? `<span><i style="background:#dc2626"></i>${t("holiday")}</span>` : "")
-    + (!used.size && !anyHol && !usedOffice ? `<span>${t("calEmpty")}</span>` : "")
-    + `<button class="ghost officeBulk" id="officeBulk">${t("officeBulk")}</button>`;
-  $("officeBulk").onclick = officeBulk;
+    + (!used.size && !anyHol && !usedMarks.size ? `<span>${t("calEmpty")}</span>` : "")
+    + `<button class="ghost officeBulk" id="pickBtn">${calPicking ? t("pickDone") : t("pickDays")}</button>`;
+  $("pickBtn").onclick = () => { calPicking = !calPicking; calPick.clear(); renderCalendar(); };
   renderCalDay();
+}
+/* Se puede marcar un día si no tiene registros, no es feriado y no es futuro */
+const canMark = d => !dayActs(d).list.length && !holidayName(d) && startOfDay(d) <= startOfDay(new Date());
+function markButtons(keys, current){
+  return `<div class="btns markBtns">
+    <button class="${current === "office" ? "ghost" : "pri"}" data-mark="office" style="background:${current === "office" ? "" : MARK_COLOR.office}">${t("markOffice")}</button>
+    <button class="${current === "vacation" ? "ghost" : "pri"}" data-mark="vacation" style="background:${current === "vacation" ? "" : MARK_COLOR.vacation};color:${current === "vacation" ? "" : "#111"}">${t("markVacation")}</button>
+    ${current !== null ? `<button class="ghost" data-mark="">${t("markClear")}</button>` : ""}</div>`;
+}
+function bindMarkButtons(box, keys){
+  box.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => {
+    const kind = b.dataset.mark || null; setMark(keys, kind);
+    toast(kind ? t(kind === "office" ? "officeMarked" : "vacationMarked").replace("{n}", keys.length) : t("markCleared"));
+    calPick.clear(); calPicking = false; renderAll(); renderCalendar(); });
 }
 function renderCalDay(){
   const box = $("calDay");
+  if (calPicking){
+    const keys = [...calPick].sort();
+    box.innerHTML = `<p class="note" style="margin:0 0 6px">${keys.length ? t("pickedN").replace("{n}", keys.length) + ": " + keys.map(k => { const d = new Date(k + "T12:00"); return `${t("wd")[d.getDay()].slice(0,2)} ${pad(d.getDate())}`; }).join(", ") : t("pickHint")}</p>`
+      + (keys.length ? markButtons(keys, keys.every(k => dayMarks()[k]) && new Set(keys.map(k => dayMarks()[k])).size === 1 ? dayMarks()[keys[0]] : (keys.some(k => dayMarks()[k]) ? "mixed" : null)) : "");
+    bindMarkButtons(box, keys);
+    return;
+  }
   if (!calSel){ box.innerHTML = `<p class="note" style="margin:0">${t("calTap")}</p>`; return; }
   const d = new Date(calSel), hn = holidayName(d), {list} = dayActs(d);
   const tot = list.reduce((m, r) => m + workedMs(r), 0);
   let h = `<div class="dashHead" style="margin-bottom:6px"><b style="font-size:16px;color:var(--text)">${t("wd")[d.getDay()]} ${fmtDate(d)}</b><b class="big">${list.length ? fmtDur(tot) + " h" : ""}</b></div>`;
   if (hn) h += `<div class="warnbox" style="border-color:#dc2626">${t("holiday")}: <b>${esc(hn)}</b>${list.length ? " · " + t("holWorked") : ""}</div>`;
-  const off = isOffice(d), future = startOfDay(d) > startOfDay(new Date());
-  if (!list.length) h += `<p class="note" style="margin:6px 0 0">${off ? `<b style="color:${OFFICE_COLOR}">${t("officeDay")}</b>` : hn ? t("holNoWork") : t("noRecs")}</p>`;
-  if (!list.length && !hn && !future)
-    h += `<div class="btns" style="margin-top:10px"><button class="${off ? "ghost" : "pri"}" id="officeToggle">${off ? t("officeUnmark") : t("officeMark")}</button></div>`;
+  const mk = markOf(d);
+  if (!list.length) h += `<p class="note" style="margin:6px 0 0">${mk ? `<b style="color:${MARK_COLOR[mk]}">${t(mk === "office" ? "officeDay" : "vacationDay")}</b>` : hn ? t("holNoWork") : t("noRecs")}</p>`;
+  if (canMark(d)) h += markButtons([isoDay(d)], mk);
   list.sort((a,b) => new Date(a.start) - new Date(b.start)).forEach(r => {
     const s = new Date(r.start), e = r.end ? new Date(r.end) : null;
     h += `<button class="cdRec" data-id="${esc(r.id)}"><span class="sw" style="background:${actColor(r.activity)}"></span><span class="tx"><b>${esc(actLabel(r.activity))}</b><small>${fmtTime(s)} – ${e ? fmtTime(e) : t("now")}${r.client ? " · " + esc(r.client) : ""}</small></span><b>${fmtDur(workedMs(r))}</b></button>`;
@@ -1588,25 +1617,17 @@ function renderCalDay(){
   box.innerHTML = h;
   if (list.length) drawDayBar($("cDayBar"), $("cDayScale"), list, startOfDay(d));
   box.querySelectorAll(".cdRec").forEach(b => b.onclick = () => openEdit(S.active && b.dataset.id === S.active.id ? "__active" : b.dataset.id));
-  const ot = $("officeToggle");
-  if (ot) ot.onclick = () => { const k = isoDay(d), on = !isOffice(d); setOffice([k], on); toast(on ? t("officeMarked") : t("officeUnmarked")); renderAll(); renderCalendar(); };
-}
-/* Marcar de una vez los días laborables (lun–vie) sin registros del mes mostrado, hasta hoy, como "En oficina" */
-async function officeBulk(){
-  const y = calMonth.getFullYear(), mo = calMonth.getMonth(), today = startOfDay(new Date()), days = [];
-  for (let d = new Date(y, mo, 1); d.getMonth() === mo && d <= today; d = addDays(d, 1)){
-    const wd = d.getDay(); if (wd === 0 || wd === 6) continue;
-    if (holidayName(d) || isOffice(d) || dayActs(d).list.length) continue;
-    days.push(new Date(d));
-  }
-  if (!days.length){ await uiAlert(t("officeBulkNone")); return; }
-  const lst = days.map(d => `${t("wd")[d.getDay()].slice(0,2)} ${pad(d.getDate())}`).join(", ");
-  if (!(await uiConfirm(t("officeBulkQ").replace("{n}", days.length).replace("{m}", `${t("months")[mo]} ${y}`).replace("{list}", lst)))) return;
-  setOffice(days.map(isoDay), true); toast(t("officeMarked")); renderAll(); renderCalendar();
+  if (canMark(d)) bindMarkButtons(box, [isoDay(d)]);
 }
 $("calGrid").addEventListener("click", e => {
   const b = e.target.closest(".cday"); if (!b) return;
   const d = new Date(+b.dataset.d);
+  if (calPicking){                                 // modo selección: se eligen varios días para marcarlos
+    if (!canMark(d)){ toast(t("pickNo")); return; }
+    const k = isoDay(d); calPick.has(k) ? calPick.delete(k) : calPick.add(k);
+    if (d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderCalendar(); return;
+  }
   if (d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
   calSel = (calSel && +calSel === +d) ? null : d.getTime();
   renderCalendar();
@@ -1735,13 +1756,29 @@ function holidaysOf(y){
 }
 /* Nombre del feriado de un día (o null) */
 function holidayName(d){ const h = holidaysOf(d.getFullYear())[isoDay(d)]; return h ? (S.settings.lang === "en" ? h.en : h.es) : null; }
-/* Días en oficina (presencial): el empleado marca días sin registros en la app.
-   Solo se muestran (calendario, reporte y PDF); no cambian horas ni meta. */
-const officeSet = () => new Set(Array.isArray(S.officeDays) ? S.officeDays : []);
-const isOffice = d => officeSet().has(isoDay(d));
-function setOffice(days, on){
-  const set = officeSet(); days.forEach(k => on ? set.add(k) : set.delete(k));
-  S.officeDays = [...set].sort(); save();
+/* Marcas por día (días sin registros en la app): "office" = en la oficina (presencial),
+   "vacation" = vacaciones. Solo se muestran (calendario, reporte y PDF); no cambian horas ni meta.
+   S.dayMarks = {"2026-12-23":"office", ...}. Se migra la lista anterior S.officeDays. */
+function dayMarks(){
+  if (!S.dayMarks || typeof S.dayMarks !== "object") S.dayMarks = {};
+  if (Array.isArray(S.officeDays)){ S.officeDays.forEach(k => { if (!S.dayMarks[k]) S.dayMarks[k] = "office"; }); delete S.officeDays; }
+  return S.dayMarks;
+}
+const markOf = d => dayMarks()[isoDay(d)] || null;
+const isOffice = d => markOf(d) === "office";
+function setMark(keys, kind){
+  const m = dayMarks(); keys.forEach(k => { if (kind) m[k] = kind; else delete m[k]; }); save();
+}
+const MARK_COLOR = {office:"#db2777", vacation:"#eab308"};
+/* Días laborables (lun–vie) hasta hoy sin registros, sin feriado y sin marca */
+function unmarkedDays(from, to){
+  const out = [], today = startOfDay(new Date());
+  for (let d = startOfDay(from); d <= to && d <= today; d = addDays(d, 1)){
+    const wd = d.getDay(); if (wd === 0 || wd === 6) continue;
+    if (holidayName(d) || markOf(d) || dayActs(d).list.length) continue;
+    out.push(new Date(d));
+  }
+  return out;
 }
 /* Semana: meta (46 h menos 1/5 por cada feriado de lunes a viernes), horas en feriado y tiempo extra.
    Lo trabajado en feriado cuenta completo como tiempo extra; el resto, lo que pase de la meta. */
@@ -1848,6 +1885,21 @@ function dlgClose(ok){
   $("dlg").classList.remove("on");
   const r = dlgResolve; dlgResolve = null; if (r) r(val);
 }
+/* Diálogo con varias opciones (devuelve el valor elegido, o null si se cancela) */
+function uiChoice(msg, options){
+  return new Promise(res => {
+    if (dlgResolve) dlgResolve(null);
+    $("dlgMsg").textContent = msg; $("dlgInput").hidden = true;
+    $("dlgStd").hidden = true;
+    const box = $("dlgChoices"); box.hidden = false;
+    box.innerHTML = options.map((o,i) => `<button class="${o.ghost ? "ghost" : "pri"}" data-i="${i}" style="${o.color ? `background:${o.color};` : ""}${o.dark ? "color:#111;" : ""}">${esc(o.label)}</button>`).join("")
+      + `<button class="ghost" data-i="-1">${t("cancel")}</button>`;
+    const done = v => { $("dlg").classList.remove("on"); box.hidden = true; $("dlgStd").hidden = false; dlgResolve = null; res(v); };
+    dlgResolve = () => done(null);
+    box.querySelectorAll("button").forEach(b => b.onclick = () => done(+b.dataset.i < 0 ? null : options[+b.dataset.i].v));
+    $("dlg").classList.add("on");
+  });
+}
 const uiAlert = msg => uiDialog(msg, "alert");
 const uiConfirm = msg => uiDialog(msg, "confirm");
 const uiPrompt = msg => uiDialog(msg, "prompt");
@@ -1874,8 +1926,10 @@ function reportData(){
   // Meta de la semana (menos feriados) y tiempo extra (lo trabajado en feriado + lo que pase de la meta)
   const ws = weekStats(from);
   const hols = []; for (let k = 0; k < 7; k++){ const d = addDays(from, k), h = holidayName(d); if (h) hols.push({d, name:h, worked: recs.some(r => isoDay(new Date(r.start)) === isoDay(d))}); }
-  const office = []; for (let k = 0; k < 7; k++){ const d = addDays(from, k); if (isOffice(d) && !recs.some(r => isoDay(new Date(r.start)) === isoDay(d))) office.push(d); }
-  return {from, to:addDays(from,6), cw:cwLabel(from), recs, total, days, extra: ws.over, goal: ws.goal, holMs: ws.holMs, hols, office};
+  const office = [], vacation = [];
+  for (let k = 0; k < 7; k++){ const d = addDays(from, k), mk = markOf(d);
+    if (mk && !recs.some(r => isoDay(new Date(r.start)) === isoDay(d))) (mk === "office" ? office : vacation).push(d); }
+  return {from, to:addDays(from,6), cw:cwLabel(from), recs, total, days, extra: ws.over, goal: ws.goal, holMs: ws.holMs, hols, office, vacation};
 }
 function renderReport(){
   renderWeekOptions();
@@ -1890,8 +1944,9 @@ function renderReport(){
     <div class="kv"><span>${t("weekGoalLbl")}</span><b>${fmtGoal(R.goal)} h</b></div>
     ${R.hols.map(h => `<div class="kv"><span>${t("holiday")}: ${esc(h.name)} (${fmtDate(h.d).slice(0,5)})</span><b>${h.worked ? t("holWorkedShort") : t("holiday")}</b></div>`).join("")}
     ${R.office.length ? `<div class="kv"><span>${t("officeDays")}</span><b>${R.office.map(d => `${t("wd")[d.getDay()].slice(0,2)} ${pad(d.getDate())}`).join(", ")}</b></div>` : ""}
+    ${R.vacation.length ? `<div class="kv"><span>${t("vacationDays")}</span><b>${R.vacation.map(d => `${t("wd")[d.getDay()].slice(0,2)} ${pad(d.getDate())}`).join(", ")}</b></div>` : ""}
     <div class="kv"><span>${t("extra")}${R.holMs ? ` (${t("inclHol").replace("{h}", fmtDur(R.holMs))})` : ""}</span><b>${fmtDur(R.extra)} h</b></div>`;
-  $("pdfBtn").disabled = $("csvBtn").disabled = !(R.recs.length || R.hols.length || R.office.length);
+  $("pdfBtn").disabled = $("csvBtn").disabled = !(R.recs.length || R.hols.length || R.office.length || R.vacation.length);
 }
 const reportName = R => `${t("fileName")} ${reportNumber(R)}`;
 
@@ -1997,10 +2052,12 @@ async function exportPdf(){
   const rows = R.recs.map(r => ({kind: holidayName(new Date(r.start)) ? "holwork" : "rec", r, d: new Date(r.start)}));
   R.hols.filter(h => !h.worked).forEach(h => rows.push({kind:"hol", d:h.d, name:h.name}));
   R.office.forEach(d => { if (!holidayName(d)) rows.push({kind:"office", d}); });
+  R.vacation.forEach(d => { if (!holidayName(d)) rows.push({kind:"vacation", d}); });
   rows.sort((a,b) => a.d - b.d);
   let rowNo = 0;
   const body = rows.map(row => {
     if (row.kind === "hol") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"HOLIDAY":"FERIADO"), row.name, "", "", "", "", "—", ""];
+    if (row.kind === "vacation") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"VACATION":"VACACIONES"), "", "", "", "", "", "—", ""];
     if (row.kind === "office") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"OFFICE":"OFICINA"), (en?"On site at the office":"Presencial en la oficina"), "", "", "", "", "—", ""];
     const r = row.r, s=new Date(r.start), e=new Date(r.end);
     return [pad(++rowNo), ymd(s), t("wd")[s.getDay()], actLabel(r.activity) + (r.manual?" *":"") + (r.imported?" †":""),
@@ -2017,6 +2074,7 @@ async function exportPdf(){
     didParseCell: d => { if (d.section==="head" && [7,8,9].includes(d.column.index)) d.cell.styles.halign = "right";
       if (d.section==="body"){ const k = rows[d.row.index].kind;
         if (k === "hol"){ d.cell.styles.fillColor = [254,242,242]; d.cell.styles.textColor = [185,28,28]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
+        if (k === "vacation"){ d.cell.styles.fillColor = [254,249,195]; d.cell.styles.textColor = [133,77,14]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "office"){ d.cell.styles.fillColor = [253,242,248]; d.cell.styles.textColor = [157,23,77]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "holwork" && [9,10].includes(d.column.index)){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; } } },
     didDrawCell: d => {
@@ -2044,7 +2102,9 @@ async function exportPdf(){
   const hwTxt = R.holMs ? (en ? `, including ${fmtDur(R.holMs)} h worked on a holiday` : `, incluye ${fmtDur(R.holMs)} h trabajadas en feriado`) : "";
   const sumLines = doc.splitTextToSize(en ? `Days worked: ${R.days}. Work week: ${CFG.weeklyHours} h${holTxt}. Overtime: ${fmtDur(R.extra)} h${hwTxt}.`
               : `Días trabajados: ${R.days}. Semana laboral: ${CFG.weeklyHours} h${holTxt}. Tiempo extra: ${fmtDur(R.extra)} h${hwTxt}.`, R_ - M)
-    .concat(R.office.length ? [en ? `Days at the office (on site, not recorded in the app): ${R.office.length}.` : `Días en oficina (presencial, sin registro en la app): ${R.office.length}.`] : []);
+    .concat(R.office.length || R.vacation.length ? [[
+      R.office.length ? (en ? `Days at the office (on site, not recorded in the app): ${R.office.length}.` : `Días en oficina (presencial, sin registro en la app): ${R.office.length}.`) : "",
+      R.vacation.length ? (en ? `Vacation days: ${R.vacation.length}.` : `Días de vacaciones: ${R.vacation.length}.`) : ""].filter(Boolean).join(" ")] : []);
   doc.text(sumLines, M, y); y += (sumLines.length - 1) * 4;
   y += 4.5; doc.text(en ? "Lunch and breaks are shown for reference only; they are not deducted from the hours."
                         : "La comida y los descansos se muestran solo como referencia; no se descuentan de las horas.", M, y);
@@ -2454,7 +2514,29 @@ $("dlgInput").addEventListener("keydown", e => { if (e.key === "Enter") dlgClose
 $("eSave").onclick = saveEdit;
 $("eDelete").onclick = deleteShort; $("eCancel").onclick = closeEdit; 
 $("rWeek").onchange = renderReport;
-$("pdfBtn").onclick = exportPdf; $("csvBtn").onclick = exportCsv;
+/* Antes de exportar: si en la semana hay días laborables (hasta hoy) sin registros ni marca,
+   se pregunta si fueron en oficina o vacaciones (todos igual, o uno por uno). */
+async function askUnmarked(){
+  const R = reportData(), days = unmarkedDays(R.from, R.to);
+  if (!days.length) return true;
+  const lbl = d => `${t("wd")[d.getDay()]} ${fmtDate(d).slice(0,5)}`;
+  const ch = await uiChoice(t("unmarkedQ").replace("{list}", days.map(lbl).join(", ")),
+    [{v:"office", label:days.length > 1 ? t("allOffice") : t("markOffice"), color:MARK_COLOR.office},
+     {v:"vacation", label:days.length > 1 ? t("allVacation") : t("markVacation"), color:MARK_COLOR.vacation, dark:true},
+     ...(days.length > 1 ? [{v:"each", label:t("oneByOne")}] : []), {v:"skip", label:t("leaveUnmarked"), ghost:true}]);
+  if (ch === null) return false;                       // cerró el diálogo: no se exporta
+  if (ch === "office" || ch === "vacation") setMark(days.map(isoDay), ch);
+  if (ch === "each") for (const d of days){
+    const c = await uiChoice(`${lbl(d)}: ${t("whereQ")}`, [{v:"office", label:t("markOffice"), color:MARK_COLOR.office},
+      {v:"vacation", label:t("markVacation"), color:MARK_COLOR.vacation, dark:true}, {v:"skip", label:t("leaveUnmarked"), ghost:true}]);
+    if (c === null) return false;
+    if (c !== "skip") setMark([isoDay(d)], c);
+  }
+  renderAll(); renderReport();
+  return true;
+}
+$("pdfBtn").onclick = async () => { if (await askUnmarked()) exportPdf(); };
+$("csvBtn").onclick = async () => { if (await askUnmarked()) exportCsv(); };
 $("pdfShare").onclick = () => pdfBlob && shareFile(pdfBlob, pdfFileName, "application/pdf");
 $("pdfClose").onclick = () => $("pdfModal").classList.remove("on");
 $("exportJsonBtn").onclick = exportJson;
