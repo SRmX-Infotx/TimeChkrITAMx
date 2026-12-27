@@ -677,8 +677,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.35.0";
+const APP_VERSION = "1.35.1";
 const RELEASE_NOTES = {
+  "1.35.1": {date:"2026-12-27", es:"En el Calendario, al abrir un día aparece debajo de sus registros la barra del día (trabajo, comida y descansos) con sus totales, igual que en el detalle de cada registro.",
+            en:"In the Calendar, opening a day shows the day bar (work, lunch and breaks) with its totals below its records, just like in each record’s details."},
   "1.35.0": {date:"2026-12-27", es:"Nueva pestaña Calendario: cada día se sombrea con el color de la actividad (FAT, instalación, entrenamiento, soporte, viaje…), con puntos si hubo varias, y los feriados de México aparecen en rojo; al tocar un día ves sus registros. Feriados: si no registras ese día, el PDF lo marca como FERIADO; si trabajas, esas horas cuentan completas como tiempo extra. Cada feriado entre semana reduce la meta semanal (46 h − 9:12 h). Los feriados se calculan solos y en config.js se pueden agregar o quitar.",
             en:"New Calendar tab: each day is shaded with the activity color (FAT, installation, training, support, travel…), with dots if there were several, and Mexican holidays appear in red; tap a day to see its records. Holidays: if you don’t clock in that day, the PDF marks it as HOLIDAY; if you work, those hours count fully as overtime. Each weekday holiday reduces the weekly target (46 h − 9:12 h). Holidays are calculated automatically and can be added or removed in config.js."},
   "1.34.0": {date:"2026-12-24", es:"La barra de título y el menú inferior ya no se mueven nunca: ahora solo se desliza el contenido entre ellas (como en una app nativa), también con el rebote del iPhone al llegar arriba o abajo y al cerrar el teclado.",
@@ -1558,7 +1560,16 @@ function renderCalDay(){
     const s = new Date(r.start), e = r.end ? new Date(r.end) : null;
     h += `<button class="cdRec" data-id="${esc(r.id)}"><span class="sw" style="background:${actColor(r.activity)}"></span><span class="tx"><b>${esc(actLabel(r.activity))}</b><small>${fmtTime(s)} – ${e ? fmtTime(e) : t("now")}${r.client ? " · " + esc(r.client) : ""}</small></span><b>${fmtDur(workedMs(r))}</b></button>`;
   });
+  // Barra del día (como en el detalle del registro), debajo de la lista
+  if (list.length){
+    let meal = 0, rest = 0; list.forEach(r => { const pp = breakParts(r); meal += pp.meal; rest += pp.rest; });
+    h += `<div class="dash ebar" style="margin-top:12px">
+      <div class="dashHead"><span>${t("wd")[d.getDay()]} ${fmtDate(d)}</span><span>${fmtTime(new Date(list[0].start))} → ${list.some(r => !r.end) ? t("now") : fmtTime(new Date(Math.max(...list.map(r => +new Date(r.end)))))}</span></div>
+      <div class="daybar" id="cDayBar"></div><div class="dayScale" id="cDayScale"></div>
+      <div class="legend"><span><i class="lg work"></i>${t("legWork")} <b>${fmtDur(tot)}</b></span><span><i class="lg meal"></i>${t("meal")} <b>${fmtDur(meal)}</b></span><span><i class="lg rest"></i>${t("rest")} <b>${fmtDur(rest)}</b></span></div></div>`;
+  }
   box.innerHTML = h;
+  if (list.length) drawDayBar($("cDayBar"), $("cDayScale"), list, startOfDay(d));
   box.querySelectorAll(".cdRec").forEach(b => b.onclick = () => openEdit(S.active && b.dataset.id === S.active.id ? "__active" : b.dataset.id));
 }
 $("calGrid").addEventListener("click", e => {
