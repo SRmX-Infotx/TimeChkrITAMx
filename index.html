@@ -677,8 +677,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.35.1";
+const APP_VERSION = "1.36.0";
 const RELEASE_NOTES = {
+  "1.36.0": {date:"2026-12-27", es:"Las horas trabajadas ahora van de la entrada a la salida: la comida y los descansos ya no se descuentan, se registran solo como referencia. Esto aplica al cronómetro, a los totales del día y de la semana, al tiempo extra, al calendario, al reporte y al PDF (que lo indica con una nota).",
+            en:"Hours worked now run from clock-in to clock-out: lunch and breaks are no longer deducted, they’re recorded for reference only. This applies to the timer, daily and weekly totals, overtime, the calendar, the report and the PDF (which says so in a note)."},
   "1.35.1": {date:"2026-12-27", es:"En el Calendario, al abrir un día aparece debajo de sus registros la barra del día (trabajo, comida y descansos) con sus totales, igual que en el detalle de cada registro.",
             en:"In the Calendar, opening a day shows the day bar (work, lunch and breaks) with its totals below its records, just like in each record’s details."},
   "1.35.0": {date:"2026-12-27", es:"Nueva pestaña Calendario: cada día se sombrea con el color de la actividad (FAT, instalación, entrenamiento, soporte, viaje…), con puntos si hubo varias, y los feriados de México aparecen en rojo; al tocar un día ves sus registros. Feriados: si no registras ese día, el PDF lo marca como FERIADO; si trabajas, esas horas cuentan completas como tiempo extra. Cada feriado entre semana reduce la meta semanal (46 h − 9:12 h). Los feriados se calculan solos y en config.js se pueden agregar o quitar.",
@@ -851,7 +853,7 @@ const T = {
   color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar respaldo",openFile:"Abrir respaldo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
-  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
+  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",refOnly:"referencia",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
   date:"Fecha",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",checkIn:"Registrar entrada",checkOut:"Registrar salida",
@@ -879,7 +881,7 @@ const T = {
   color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save backup",openFile:"Open backup",version:"Version",installed:"Installed",checkUpd:"Check for updates",
-  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records. Colors = activity; red = holiday.",calEmpty:"No records this month",
+  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",refOnly:"reference",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records. Colors = activity; red = holiday.",calEmpty:"No records this month",
   date:"Date",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",checkIn:"Clock in",checkOut:"Clock out",
@@ -1165,9 +1167,11 @@ function breakParts(r, now=new Date()){
 }
 function breakMs(r, now){ const p = breakParts(r, now); return p.meal + p.rest; }
 const mins = ms => Math.round(ms/60000);
+/* Horas trabajadas = de la entrada a la salida. La comida y los descansos NO se descuentan:
+   se registran solo como referencia (se muestran aparte en la barra, el reporte y el PDF). */
 function workedMs(r, now=new Date()){
   const end = r.end ? new Date(r.end) : now;
-  return Math.max(0, end - new Date(r.start) - breakMs(r, now));
+  return Math.max(0, end - new Date(r.start));
 }
 /* Total trabajado entre dos fechas (por fecha de entrada) */
 function totalBetween(from, to){
@@ -1844,8 +1848,8 @@ function renderReport(){
     <div class="kv"><span>${t("records")}</span><b>${R.recs.length}</b></div>
     <div class="kv"><span>${t("days")}</span><b>${R.days}</b></div>
     <div class="kv"><span>${t("totalHours")}</span><b>${fmtDur(R.total)} h</b></div>
-    <div class="kv"><span>${t("meal")}</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).meal,0))} h</b></div>
-    <div class="kv"><span>${t("pdfRest")}</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).rest,0))} h</b></div>
+    <div class="kv"><span>${t("meal")} (${t("refOnly")})</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).meal,0))} h</b></div>
+    <div class="kv"><span>${t("pdfRest")} (${t("refOnly")})</span><b>${fmtDur(R.recs.reduce((a,r)=>a+breakParts(r).rest,0))} h</b></div>
     <div class="kv"><span>${t("weekGoalLbl")}</span><b>${fmtGoal(R.goal)} h</b></div>
     ${R.hols.map(h => `<div class="kv"><span>${t("holiday")}: ${esc(h.name)} (${fmtDate(h.d).slice(0,5)})</span><b>${h.worked ? t("holWorkedShort") : t("holiday")}</b></div>`).join("")}
     <div class="kv"><span>${t("extra")}${R.holMs ? ` (${t("inclHol").replace("{h}", fmtDur(R.holMs))})` : ""}</span><b>${fmtDur(R.extra)} h</b></div>`;
@@ -2000,6 +2004,8 @@ async function exportPdf(){
   const sumLines = doc.splitTextToSize(en ? `Days worked: ${R.days}. Work week: ${CFG.weeklyHours} h${holTxt}. Overtime: ${fmtDur(R.extra)} h${hwTxt}.`
               : `Días trabajados: ${R.days}. Semana laboral: ${CFG.weeklyHours} h${holTxt}. Tiempo extra: ${fmtDur(R.extra)} h${hwTxt}.`, R_ - M);
   doc.text(sumLines, M, y); y += (sumLines.length - 1) * 4;
+  y += 4.5; doc.text(en ? "Lunch and breaks are shown for reference only; they are not deducted from the hours."
+                        : "La comida y los descansos se muestran solo como referencia; no se descuentan de las horas.", M, y);
   const devs = [...new Set(R.recs.map(r=>r.dev).filter(Boolean))];
   const nBio = R.recs.filter(r => r.bioIn && r.bioOut).length;
   y += 5;
