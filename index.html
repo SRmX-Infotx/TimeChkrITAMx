@@ -239,6 +239,14 @@ input.missing{border-color:var(--notice);box-shadow:0 0 0 3px color-mix(in srgb,
 .wbar.hol{color:#dc2626}
 .dlgChoices{flex-direction:column}.dlgChoices button{width:100%}
 .officeBulk{flex-basis:100%;margin-top:6px;font-size:14px}
+.remCard{padding:0;overflow:hidden}
+.remCard>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;min-height:56px}
+.remCard>summary::-webkit-details-marker{display:none}
+.remCard>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;margin-right:4px;transition:transform .15s}
+.remCard[open]>summary::after{transform:rotate(225deg)}
+.remCard[open]>summary{border-bottom:1px solid var(--line)}
+.remCard>:not(summary){margin-left:16px;margin-right:16px}
+.remCard>:last-child{margin-bottom:16px}
 .cday.picked{box-shadow:0 0 0 2.5px var(--ink-accent) inset;background-color:color-mix(in srgb, var(--accent) 14%, transparent)}
 .cday .pick{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:11px;line-height:1;color:var(--ink-accent);font-weight:800}
 .markBtns{margin-top:10px;flex-wrap:wrap}.markBtns button{flex:1 1 40%;color:#fff}.markBtns button[data-mark=vacation]:not(.ghost){color:#111 !important}.markBtns button.ghost{color:var(--ink-accent)}                      /* otros registros del mismo día en el detalle */
@@ -420,6 +428,26 @@ body.kb-open .actions{bottom:0}
       <div class="calLegend" id="calLegend"></div>
     </div>
     <div class="card" id="calDay"></div>
+    <!-- Recordatorios (antes en Ajustes): alarmas del calendario del teléfono y avisos en la app -->
+    <details class="card remCard" id="remCard">
+      <summary><span class="sico" style="background:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="stxt"><span data-i="remShort">Recordatorios</span><small id="ss-reminders"></small></span></summary>
+
+      <p class="note" style="margin-top:0" id="remSched"></p>
+      <label data-i="remDays">Días</label>
+      <div class="days" id="remDays"></div>
+      <div class="row">
+        <div><label data-i="remFrom">Desde</label><input type="date" id="remFrom"></div>
+        <div><label data-i="remTo">Hasta</label><input type="date" id="remTo"></div>
+      </div>
+      <p class="note" data-i="remRangeNote">Las alarmas solo se crean entre estas fechas.</p>
+      <div id="remNoEndNote"></div>
+      <p class="note" id="remCalState"></p>
+      <div class="btns"><button class="pri" id="remCalBtn" data-i="remCal" style="width:100%">Agregar recordatorios al calendario</button></div>
+      <div class="btns"><button id="remDelBtn" data-i="remDel" style="width:100%">Quitar recordatorios del calendario</button></div>
+      <p class="note" id="remCalNoteEl"></p>
+      <label class="switch"><span data-i="remInApp">Avisos al abrir la app</span><input type="checkbox" id="remInApp"></label>
+
+    </details>
   </section>
 
   <section class="tab" id="tab-report">
@@ -448,7 +476,6 @@ body.kb-open .actions{bottom:0}
       </div>
       <div class="sgroup">
         <button class="srow" data-page="security"><span class="sico" style="background:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="stxt"><span data-i="secTitle"></span><small id="ss-security"></small></span><svg class="schev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-        <button class="srow" data-page="reminders"><span class="sico" style="background:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="stxt"><span data-i="remShort"></span><small id="ss-reminders"></small></span><svg class="schev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
       <div class="sgroup">
         <button class="srow" data-page="backup"><span class="sico" style="background:#14b8a6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/></svg></span><span class="stxt"><span data-i="backupShort"></span><small id="ss-backup"></small></span><svg class="schev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -510,26 +537,6 @@ body.kb-open .actions{bottom:0}
       <div class="btns"><button id="unlockBtn" data-i="unlock" style="width:100%">Desbloquear (administrador)</button></div>
       <div class="kv"><span data-i="devIdLabel">ID del dispositivo</span><b id="devIdNow"></b></div>
       <p class="note" data-i="devIdNote">Este código identifica este dispositivo y aparece en el PDF. Si dos empleados entregan reportes con el mismo código, se registró desde el mismo teléfono.</p>
-      </div>
-    </div>
-    <div class="spage" id="sp-reminders" hidden>
-      <button class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-i="nSettings">Ajustes</span></button>
-      <h1 class="stitle" data-i="remShort"></h1>
-      <div class="card">
-      <p class="note" style="margin-top:0" id="remSched"></p>
-      <label data-i="remDays">Días</label>
-      <div class="days" id="remDays"></div>
-      <div class="row">
-        <div><label data-i="remFrom">Desde</label><input type="date" id="remFrom"></div>
-        <div><label data-i="remTo">Hasta</label><input type="date" id="remTo"></div>
-      </div>
-      <p class="note" data-i="remRangeNote">Las alarmas solo se crean entre estas fechas.</p>
-      <div id="remNoEndNote"></div>
-      <p class="note" id="remCalState"></p>
-      <div class="btns"><button class="pri" id="remCalBtn" data-i="remCal" style="width:100%">Agregar recordatorios al calendario</button></div>
-      <div class="btns"><button id="remDelBtn" data-i="remDel" style="width:100%">Quitar recordatorios del calendario</button></div>
-      <p class="note" id="remCalNoteEl"></p>
-      <label class="switch"><span data-i="remInApp">Avisos al abrir la app</span><input type="checkbox" id="remInApp"></label>
       </div>
     </div>
     <div class="spage" id="sp-backup" hidden>
@@ -683,8 +690,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.38.3";
+const APP_VERSION = "1.38.4";
 const RELEASE_NOTES = {
+  "1.38.4": {date:"2026-12-28", es:"Los recordatorios se movieron de Ajustes a la pestaña Calendario: abajo del calendario está la sección “Recordatorios” con el horario, los días, las fechas, agregar o borrar alarmas del calendario del teléfono y los avisos en la app. Corrección: los cambios en los días de recordatorio (y otros ajustes de recordatorios) a veces no se guardaban.",
+            en:"Reminders moved from Settings to the Calendar tab: below the calendar there’s a “Reminders” section with the schedule, days, dates, adding or deleting phone calendar alarms and in-app notices. Fix: changes to reminder days (and other reminder settings) sometimes weren’t saved."},
   "1.38.3": {date:"2026-12-28", es:"Corrección de los recordatorios del calendario: el archivo ahora cumple el estándar iCalendar (líneas de 75 caracteres), cada vez usa identificadores nuevos (el iPhone podía ignorar eventos con el mismo identificador de unos ya borrados) y la primera alarma nunca cae en un día de vacaciones.",
             en:"Calendar reminders fix: the file now follows the iCalendar standard (75-character lines), uses new identifiers each time (the iPhone could ignore events with the same identifier as deleted ones) and the first alarm never falls on a vacation day."},
   "1.38.2": {date:"2026-12-28", es:"Si hoy está marcado como vacaciones, la app ya no muestra los avisos para registrar entrada o salida. Además, los recordatorios del calendario que se agreguen desde ahora omiten los días de vacaciones ya marcados.",
@@ -1051,7 +1060,11 @@ const isStandalone = () => navigator.standalone === true || matchMedia("(display
       Las horas son "flotantes" (sin zona horaria): suenan a la hora local donde esté el empleado.
    2) Al abrir la app se muestra un aviso si falta la entrada o la salida de hoy.        */
 const REM_DEFAULT = {in:"08:00", out:"17:00", days:[1,2,3,4,5], inApp:true};
-const rem = () => (S.settings.rem = Object.assign({}, REM_DEFAULT, S.settings.rem||{}));
+/* Ajustes de recordatorios. Se completan con los valores predeterminados SIN reemplazar el objeto
+   (antes se creaba uno nuevo en cada llamada y los cambios hechos sobre una copia anterior se perdían). */
+const rem = () => { const r = S.settings.rem || (S.settings.rem = {});
+  for (const k in REM_DEFAULT) if (!(k in r)) r[k] = Array.isArray(REM_DEFAULT[k]) ? [...REM_DEFAULT[k]] : REM_DEFAULT[k];
+  return r; };
 const ICS_DAYS = ["SU","MO","TU","WE","TH","FR","SA"];
 function renderRemSettings(){
   const r = rem();
@@ -1070,7 +1083,7 @@ function renderRemSettings(){
   $("remDays").innerHTML = order.map(d => `<label class="${r.days.includes(d)?"on":""}"><input type="checkbox" value="${d}" ${r.days.includes(d)?"checked":""}>${t("wd")[d].slice(0,2)}</label>`).join("");
   $("remDays").querySelectorAll("input").forEach(cb => cb.onchange = () => {
     const d = +cb.value; r.days = cb.checked ? [...new Set([...r.days, d])] : r.days.filter(x=>x!==d);
-    cb.parentElement.classList.toggle("on", cb.checked); save(); renderRemSettings(); renderReminderWarn(); });
+    cb.parentElement.classList.toggle("on", cb.checked); save(); renderRemSettings(); renderReminderWarn(); renderSettingsList(); });
 }
 /* Primer día ≥ fecha de inicio que coincide con un día elegido (así la serie empieza en un día válido) */
 function firstReminderDay(fromIso, days){
