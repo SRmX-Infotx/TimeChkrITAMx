@@ -683,8 +683,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.38.2";
+const APP_VERSION = "1.38.3";
 const RELEASE_NOTES = {
+  "1.38.3": {date:"2026-12-28", es:"Corrección de los recordatorios del calendario: el archivo ahora cumple el estándar iCalendar (líneas de 75 caracteres), cada vez usa identificadores nuevos (el iPhone podía ignorar eventos con el mismo identificador de unos ya borrados) y la primera alarma nunca cae en un día de vacaciones.",
+            en:"Calendar reminders fix: the file now follows the iCalendar standard (75-character lines), uses new identifiers each time (the iPhone could ignore events with the same identifier as deleted ones) and the first alarm never falls on a vacation day."},
   "1.38.2": {date:"2026-12-28", es:"Si hoy está marcado como vacaciones, la app ya no muestra los avisos para registrar entrada o salida. Además, los recordatorios del calendario que se agreguen desde ahora omiten los días de vacaciones ya marcados.",
             en:"If today is marked as vacation, the app no longer shows the clock-in or clock-out reminders. Also, calendar reminders added from now on skip vacation days already marked."},
   "1.38.1": {date:"2026-12-28", es:"Ahora se pueden marcar vacaciones en fechas futuras (un día o varios con “Seleccionar días para marcar…”) para planearlas. “En oficina” sigue siendo solo para días pasados o de hoy. Si registras entrada en un día marcado como vacaciones, la app te pregunta antes.",
@@ -1080,28 +1082,41 @@ function firstReminderDay(fromIso, days){
 function renderNoEndNote(){
   $("remNoEndNote").innerHTML = $("remTo").value ? "" : `<div class="warnbox">${t("remNoEndWarn")}</div>`;
 }
+/* Archivo .ics con dos alarmas semanales (entrada y salida).
+   Para que el iPhone siempre las agregue:
+   - cada archivo usa identificadores (UID) nuevos: si se reutiliza el UID de eventos que se
+     borraron antes, el Calendario puede ignorarlos sin avisar;
+   - la primera alarma nunca cae en un día de vacaciones (si no, la serie puede no mostrarse);
+   - las líneas se doblan a 75 caracteres como pide el estándar iCalendar (RFC 5545). */
 function icsFile(fromIso, toIso){
   const r = rem(), byday = r.days.map(d=>ICS_DAYS[d]).join(",");
-  const first = firstReminderDay(fromIso, r.days);
+  const vac = new Set(Object.entries(dayMarks()).filter(([,v]) => v === "vacation").map(([k]) => k));
+  let first = firstReminderDay(fromIso, r.days);
+  for (let i = 0; i < 400 && vac.has(isoDay(first)); i++){ first = addDays(first, 1); while (!r.days.includes(first.getDay())) first = addDays(first, 1); }
   // UNTIL en hora local "flotante" (igual que DTSTART): la serie termina el último día a las 23:59:59
   const until = toIso ? `;UNTIL=${toIso.replace(/-/g,"")}T235959` : "";
   const stamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const batch = Date.now().toString(36);
   const url = location.origin + location.pathname;
+  const esc = x => String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const fold = line => { const out = []; let cur = "";
+    for (const ch of line){ const nb = new TextEncoder().encode(cur + ch).length;
+      if (nb > (out.length ? 74 : 75)){ out.push(cur); cur = ch; } else cur += ch; }
+    out.push(cur); return out.join("\r\n "); };
   const ev = (key, hhmm, title, msg) => {
     const [h,m] = hhmm.split(":").map(Number);
     const d = new Date(first.getFullYear(), first.getMonth(), first.getDate(), h, m);
     const end = new Date(d.getTime() + 5*60000);
     const f = x => `${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
-    // Días de vacaciones marcados: el recordatorio de ese día se omite (EXDATE a la misma hora)
-    const exd = Object.entries(dayMarks()).filter(([k,v]) => v === "vacation" && k >= isoDay(first) && (!toIso || k <= toIso))
-      .map(([k]) => `${k.replace(/-/g,"")}T${pad(h)}${pad(m)}00`);
-    return ["BEGIN:VEVENT", `UID:checador-${key}-${(S.settings.userId||"user").toLowerCase()}@checador`, `DTSTAMP:${stamp}`,
-      `DTSTART:${f(d)}`, `DTEND:${f(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${byday}${until}`, ...(exd.length ? [`EXDATE:${exd.join(",")}`] : []), `SUMMARY:${title}`,
-      `DESCRIPTION:${msg} ${url}`, `URL:${url}`, "TRANSP:TRANSPARENT",
-      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${title}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].join("\r\n");
+    // Días de vacaciones marcados: ese día se omite la alarma (EXDATE a la misma hora)
+    const exd = [...vac].filter(k => k > isoDay(first) && (!toIso || k <= toIso)).sort().map(k => `EXDATE:${k.replace(/-/g,"")}T${pad(h)}${pad(m)}00`);
+    return ["BEGIN:VEVENT", `UID:time-registry-${key}-${(S.settings.userId||"user").toLowerCase()}-${batch}@time-registry`, `DTSTAMP:${stamp}`,
+      `DTSTART:${f(d)}`, `DTEND:${f(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${byday}${until}`, ...exd, `SUMMARY:${esc(title)}`,
+      `DESCRIPTION:${esc(msg + " " + url)}`, `URL:${url}`, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${esc(title)}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].map(fold).join("\r\n");
   };
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Time Registry//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
-    ev("in", r.in, t("remEvIn"), t("remEvMsg")), ev("out", r.out, t("remEvOut"), t("remEvMsg")), "END:VCALENDAR"].join("\r\n");
+    ev("in", r.in, t("remEvIn"), t("remEvMsg")), ev("out", r.out, t("remEvOut"), t("remEvMsg")), "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 function openRemDelete(){
   $("remDelSteps").innerHTML = tDev("remDelSteps").map(x => `<li>${x}</li>`).join("");
