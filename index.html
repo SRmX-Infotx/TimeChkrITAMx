@@ -683,8 +683,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.38.1";
+const APP_VERSION = "1.38.2";
 const RELEASE_NOTES = {
+  "1.38.2": {date:"2026-12-28", es:"Si hoy está marcado como vacaciones, la app ya no muestra los avisos para registrar entrada o salida. Además, los recordatorios del calendario que se agreguen desde ahora omiten los días de vacaciones ya marcados.",
+            en:"If today is marked as vacation, the app no longer shows the clock-in or clock-out reminders. Also, calendar reminders added from now on skip vacation days already marked."},
   "1.38.1": {date:"2026-12-28", es:"Ahora se pueden marcar vacaciones en fechas futuras (un día o varios con “Seleccionar días para marcar…”) para planearlas. “En oficina” sigue siendo solo para días pasados o de hoy. Si registras entrada en un día marcado como vacaciones, la app te pregunta antes.",
             en:"Vacation can now be marked on future dates (one day or several with “Select days to mark…”) to plan it. “At the office” is still only for past days or today. If you clock in on a day marked as vacation, the app asks first."},
   "1.38.0": {date:"2026-12-27", es:"Marcas por día: en el Calendario, al tocar un día sin registros eliges “En oficina” o “Vacaciones” (o quitar la marca); con “Seleccionar días para marcar…” eliges varios días en el calendario y los marcas juntos. Al exportar el reporte (PDF o CSV), si en esa semana quedan días laborables sin registros ni marca, la app pregunta si fueron en oficina o de vacaciones (todos igual o uno por uno). Vacaciones se ven en amarillo y aparecen en el reporte y el PDF. Las marcas no cambian horas ni meta. Se quitó el botón de marcar todo el mes.",
@@ -1090,8 +1092,11 @@ function icsFile(fromIso, toIso){
     const d = new Date(first.getFullYear(), first.getMonth(), first.getDate(), h, m);
     const end = new Date(d.getTime() + 5*60000);
     const f = x => `${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+    // Días de vacaciones marcados: el recordatorio de ese día se omite (EXDATE a la misma hora)
+    const exd = Object.entries(dayMarks()).filter(([k,v]) => v === "vacation" && k >= isoDay(first) && (!toIso || k <= toIso))
+      .map(([k]) => `${k.replace(/-/g,"")}T${pad(h)}${pad(m)}00`);
     return ["BEGIN:VEVENT", `UID:checador-${key}-${(S.settings.userId||"user").toLowerCase()}@checador`, `DTSTAMP:${stamp}`,
-      `DTSTART:${f(d)}`, `DTEND:${f(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${byday}${until}`, `SUMMARY:${title}`,
+      `DTSTART:${f(d)}`, `DTEND:${f(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${byday}${until}`, ...(exd.length ? [`EXDATE:${exd.join(",")}`] : []), `SUMMARY:${title}`,
       `DESCRIPTION:${msg} ${url}`, `URL:${url}`, "TRANSP:TRANSPARENT",
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${title}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT"].join("\r\n");
   };
@@ -1125,6 +1130,7 @@ function addRemindersToCalendar(){
 function renderReminderWarn(){
   const r = rem(), now = new Date(), el = $("remWarn");
   if (!r.inApp || !r.days.includes(now.getDay())) { el.innerHTML = ""; return; }
+  if (markOf(now) === "vacation") { el.innerHTML = ""; return; }     // de vacaciones: no se pide registrar entrada ni salida
   const at = hhmm => { const [h,m] = hhmm.split(":").map(Number); const d = new Date(now); d.setHours(h,m,0,0); return d; };
   const today = isoDay(now);
   const checkedToday = S.records.some(x => isoDay(new Date(x.start))===today) || (S.active && isoDay(new Date(S.active.start))===today);
