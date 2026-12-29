@@ -15,6 +15,10 @@ window.APP_CONFIG = {
   // true = Face ID / huella obligatorio para registrar en dispositivos que lo tengan.
   requireBiometric: true,
 
+  // Datos de la empresa para el PDF (razón social, RFC y registro patronal), CIFRADOS.
+  // Genera el bloque con empresa.html y pégalo aquí en lugar de "company: null,".
+  company: null,
+
   // Feriados de México (Ley Federal del Trabajo, art. 74): la app los calcula sola cada año.
   // Pon false si no quieres usarlos.
   mexicoHolidays: true,

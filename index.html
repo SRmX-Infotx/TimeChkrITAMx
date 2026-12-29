@@ -488,11 +488,27 @@ body.kb-open .actions{bottom:0}
       <div class="card">
       <label data-i="name">Nombre</label><input id="sName" autocomplete="name" spellcheck="false">
       <label data-i="userId">ID de usuario</label><input id="sUser" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <div><label>CURP</label><input id="sCurp" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="18"></div>
+        <div><label data-i="position">Puesto</label><input id="sPuesto" autocomplete="organization-title"></div>
+      </div>
+      <p class="note" id="curpNote" hidden></p>
       <label data-i="approver">Aprobador</label><input id="sApprover" autocomplete="off">
       <div class="row">
         <div><label data-i="schIn">Mi horario: entrada</label><input type="time" id="remIn"></div>
         <div><label data-i="schOut">Mi horario: salida</label><input type="time" id="remOut"></div>
       </div>
+      </div>
+      <!-- Empresa: razón social y RFC cifrados en config.js; se desbloquean con el código de empresa -->
+      <div class="card" id="companyCard">
+        <h2 data-i="companyTitle" style="margin-top:0">Empresa</h2>
+        <div id="companyInfo"></div>
+        <div id="companyUnlock" hidden>
+          <label data-i="companyCode">Código de empresa</label>
+          <input id="companyCodeIn" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <div class="btns"><button class="pri" id="companyBtn" data-i="companyUnlockBtn">Cargar datos de la empresa</button></div>
+          <p class="note" data-i="companyNote">RH te envía este código o un enlace que lo carga solo. Los datos de la empresa van cifrados en el repositorio y solo se ven en tu reporte.</p>
+        </div>
       </div>
     </div>
     <div class="spage" id="sp-appearance" hidden>
@@ -690,8 +706,14 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.38.5";
+const APP_VERSION = "1.40.0";
 const RELEASE_NOTES = {
+  "1.40.0": {date:"2026-12-29", es:"Datos que pide la ley para el registro de jornada: el PDF ahora incluye la empresa (razón social y RFC, y registro patronal si se configura), la CURP y el puesto del empleado. La razón social y el RFC van cifrados en config.js (no se leen en GitHub); cada empleado los carga una vez con el código o enlace que le manda RH (Ajustes → Empleado → Empresa). CURP y puesto se escriben en Ajustes → Empleado y quedan bloqueados después del primer registro. Si falta algún dato, la app avisa antes de exportar.",
+            en:"Data required by law for time records: the PDF now includes the employer (legal name and RFC, plus employer registration if set), and the employee’s CURP and position. Legal name and RFC are encrypted in config.js (not readable on GitHub); each employee loads them once with the code or link HR sends (Settings → Employee → Employer). CURP and position are entered in Settings → Employee and locked after the first record. If anything is missing, the app warns before exporting."},
+  "1.39.0": {date:"2026-12-29", es:"El PDF tiene una columna nueva “Verificación” con el método con que se verificó cada registro: Face ID, Touch ID, Windows Hello o huella/rostro (Android); si la entrada y la salida se verificaron distinto se muestran ambos, y “—” en rojo significa sin verificación. Los registros anteriores aparecen como “Biométrico”. Además, los totales en horas y minutos ahora cuentan solo minutos completos, igual que el cronómetro.",
+            en:"The PDF has a new “Verified” column with the method used to verify each record: Face ID, Touch ID, Windows Hello or fingerprint/face (Android); if clock-in and clock-out were verified differently both are shown, and a red “—” means not verified. Older records appear as “Biometric”. Also, hour-and-minute totals now count only full minutes, like the timer."},
+  "1.38.6": {date:"2026-12-29", es:"Los totales en horas y minutos ahora cuentan solo minutos completos, igual que el cronómetro (antes se redondeaban: a los 30 segundos ya aparecía un minuto). En los registros terminados se cuentan minutos completos para que la suma de los renglones del PDF coincida con el total.",
+            en:"Hour-and-minute totals now count only full minutes, like the timer (they used to be rounded: a minute showed after 30 seconds). Finished records count full minutes so the PDF rows always add up to the total."},
   "1.38.5": {date:"2026-12-29", es:"En los días feriados la app ya no muestra los avisos para registrar entrada o salida, y los recordatorios del calendario que se agreguen desde ahora omiten los feriados (igual que los días de vacaciones).",
             en:"On holidays the app no longer shows the clock-in or clock-out reminders, and calendar reminders added from now on skip holidays (just like vacation days)."},
   "1.38.4": {date:"2026-12-28", es:"Los recordatorios se movieron de Ajustes a la pestaña Calendario: abajo del calendario está la sección “Recordatorios” con el horario, los días, las fechas, agregar o borrar alarmas del calendario del teléfono y los avisos en la app. Corrección: los cambios en los días de recordatorio (y otros ajustes de recordatorios) a veces no se guardaban.",
@@ -880,7 +902,7 @@ const T = {
   color:"Color de la app",
   backup:"Respaldo / otro dispositivo",backupNote:"Guarda tus registros en un archivo para abrirlos en otro dispositivo o como respaldo.",
   saveFile:"Guardar respaldo",openFile:"Abrir respaldo",version:"Versión",installed:"Instalada",checkUpd:"Buscar actualizaciones",
-  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",refOnly:"referencia",vacationDay:"Vacaciones",futureVacOnly:"Los días futuros solo se pueden marcar como vacaciones.",vacTodayQ:"Hoy está marcado como vacaciones. ¿Registrar entrada de todos modos?",vacationDays:"Días de vacaciones",markOffice:"En oficina",markVacation:"Vacaciones",markClear:"Quitar marca",markCleared:"Se quitó la marca.",vacationMarked:"Marcado como vacaciones ({n}).",pickDays:"Seleccionar días para marcar…",pickDone:"Terminar selección",pickHint:"Toca los días sin registros que quieras marcar.",pickedN:"{n} día(s) seleccionados",pickNo:"Ese día no se puede marcar (tiene registros o es feriado).",unmarkedQ:"Estos días laborables no tienen registros ni marca:\n{list}\n\n¿Dónde estuviste?",allOffice:"Todos en oficina (presencial)",allVacation:"Todos de vacaciones",oneByOne:"Elegir uno por uno",leaveUnmarked:"Dejar sin marcar",whereQ:"¿en oficina o de vacaciones?",officeDay:"En oficina (presencial)",officeDays:"Días en oficina",officeMark:"Marcar como día en oficina (presencial)",officeUnmark:"Quitar marca de oficina",officeMarked:"Marcado como en oficina ({n}).",officeUnmarked:"Se quitó la marca de oficina.",officeBulk:"Marcar días sin registro como oficina…",officeBulkQ:"¿Marcar {n} día(s) laborables sin registros de {m} como «En oficina (presencial)»?\n{list}",officeBulkNone:"No hay días laborables sin registros por marcar en este mes.",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros o marcarlo como oficina o vacaciones. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
+  nClock:"Tiempo",nRecords:"Registros",nReport:"Reporte",nSettings:"Ajustes",nCalendar:"Calendario",months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],holiday:"Feriado",holWorked:"trabajado: cuenta como tiempo extra",holWorkedShort:"Trabajado (extra)",holNoWork:"Día feriado sin registros.",inclHol:"incluye {h} h en feriado",refOnly:"referencia",companyTitle:"Empresa",companyCode:"Código de empresa",companyUnlockBtn:"Cargar datos de la empresa",companyNote:"RH te envía este código o un enlace que lo carga solo. Los datos de la empresa van cifrados en el repositorio y solo se ven en tu reporte.",companyName:"Razón social",companyReg:"Registro patronal",companyMissing:"Faltan los datos de la empresa: escribe el código de empresa que te dio RH.",companyChanged:"Los datos de la empresa cambiaron: escribe el código de empresa nuevo.",companyLoaded:"Datos de la empresa cargados.",companyBadCode:"El código de empresa no es correcto.",position:"Puesto",curpBad:"Revisa la CURP: debe tener 18 caracteres con el formato oficial.",missCompany:"datos de la empresa",missData:"Faltan datos que pide la ley para el registro de jornada: {list}. Puedes completarlos en Ajustes → Empleado. ¿Exportar de todos modos?",vacationDay:"Vacaciones",futureVacOnly:"Los días futuros solo se pueden marcar como vacaciones.",vacTodayQ:"Hoy está marcado como vacaciones. ¿Registrar entrada de todos modos?",vacationDays:"Días de vacaciones",markOffice:"En oficina",markVacation:"Vacaciones",markClear:"Quitar marca",markCleared:"Se quitó la marca.",vacationMarked:"Marcado como vacaciones ({n}).",pickDays:"Seleccionar días para marcar…",pickDone:"Terminar selección",pickHint:"Toca los días sin registros que quieras marcar.",pickedN:"{n} día(s) seleccionados",pickNo:"Ese día no se puede marcar (tiene registros o es feriado).",unmarkedQ:"Estos días laborables no tienen registros ni marca:\n{list}\n\n¿Dónde estuviste?",allOffice:"Todos en oficina (presencial)",allVacation:"Todos de vacaciones",oneByOne:"Elegir uno por uno",leaveUnmarked:"Dejar sin marcar",whereQ:"¿en oficina o de vacaciones?",officeDay:"En oficina (presencial)",officeDays:"Días en oficina",officeMark:"Marcar como día en oficina (presencial)",officeUnmark:"Quitar marca de oficina",officeMarked:"Marcado como en oficina ({n}).",officeUnmarked:"Se quitó la marca de oficina.",officeBulk:"Marcar días sin registro como oficina…",officeBulkQ:"¿Marcar {n} día(s) laborables sin registros de {m} como «En oficina (presencial)»?\n{list}",officeBulkNone:"No hay días laborables sin registros por marcar en este mes.",weekGoalLbl:"Meta de la semana",weekHol:"{n} feriado(s): meta reducida",noOvertime:"sin tiempo extra",extraShort:"extra",calTap:"Toca un día para ver sus registros o marcarlo como oficina o vacaciones. Colores = actividad; rojo = feriado.",calEmpty:"Sin registros este mes",
   date:"Fecha",in:"Entrada",out:"Salida",notes:"Notas",save:"Guardar",cancel:"Cancelar",
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",checkIn:"Registrar entrada",checkOut:"Registrar salida",
@@ -908,7 +930,7 @@ const T = {
   color:"App color",
   backup:"Backup / other device",backupNote:"Save your records to a file to open them on another device or as a backup.",
   saveFile:"Save backup",openFile:"Open backup",version:"Version",installed:"Installed",checkUpd:"Check for updates",
-  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",refOnly:"reference",vacationDay:"Vacation",futureVacOnly:"Future days can only be marked as vacation.",vacTodayQ:"Today is marked as vacation. Clock in anyway?",vacationDays:"Vacation days",markOffice:"At the office",markVacation:"Vacation",markClear:"Remove mark",markCleared:"Mark removed.",vacationMarked:"Marked as vacation ({n}).",pickDays:"Select days to mark…",pickDone:"Finish selecting",pickHint:"Tap the days without records you want to mark.",pickedN:"{n} day(s) selected",pickNo:"That day can’t be marked (it has records or is a holiday).",unmarkedQ:"These weekdays have no records or mark:\n{list}\n\nWhere were you?",allOffice:"All at the office (on site)",allVacation:"All on vacation",oneByOne:"Choose one by one",leaveUnmarked:"Leave unmarked",whereQ:"at the office or on vacation?",officeDay:"At the office (on site)",officeDays:"Days at the office",officeMark:"Mark as day at the office (on site)",officeUnmark:"Remove office mark",officeMarked:"Marked as at the office ({n}).",officeUnmarked:"Office mark removed.",officeBulk:"Mark days without records as office…",officeBulkQ:"Mark {n} weekday(s) without records in {m} as “At the office (on site)”?\n{list}",officeBulkNone:"There are no weekdays without records to mark this month.",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records or mark it as office or vacation. Colors = activity; red = holiday.",calEmpty:"No records this month",
+  nClock:"Time",nRecords:"Records",nReport:"Report",nSettings:"Settings",nCalendar:"Calendar",months:["January","February","March","April","May","June","July","August","September","October","November","December"],holiday:"Holiday",holWorked:"worked: counts as overtime",holWorkedShort:"Worked (overtime)",holNoWork:"Holiday with no records.",inclHol:"includes {h} h on a holiday",refOnly:"reference",companyTitle:"Employer",companyCode:"Company code",companyUnlockBtn:"Load employer data",companyNote:"HR sends you this code or a link that loads it automatically. Employer data is encrypted in the repository and only shows in your report.",companyName:"Legal name",companyReg:"Employer registration",companyMissing:"Employer data is missing: enter the company code HR gave you.",companyChanged:"Employer data changed: enter the new company code.",companyLoaded:"Employer data loaded.",companyBadCode:"The company code is not correct.",position:"Position",curpBad:"Check the CURP: it must have 18 characters in the official format.",missCompany:"employer data",missData:"Data required by law for time records is missing: {list}. You can complete it in Settings → Employee. Export anyway?",vacationDay:"Vacation",futureVacOnly:"Future days can only be marked as vacation.",vacTodayQ:"Today is marked as vacation. Clock in anyway?",vacationDays:"Vacation days",markOffice:"At the office",markVacation:"Vacation",markClear:"Remove mark",markCleared:"Mark removed.",vacationMarked:"Marked as vacation ({n}).",pickDays:"Select days to mark…",pickDone:"Finish selecting",pickHint:"Tap the days without records you want to mark.",pickedN:"{n} day(s) selected",pickNo:"That day can’t be marked (it has records or is a holiday).",unmarkedQ:"These weekdays have no records or mark:\n{list}\n\nWhere were you?",allOffice:"All at the office (on site)",allVacation:"All on vacation",oneByOne:"Choose one by one",leaveUnmarked:"Leave unmarked",whereQ:"at the office or on vacation?",officeDay:"At the office (on site)",officeDays:"Days at the office",officeMark:"Mark as day at the office (on site)",officeUnmark:"Remove office mark",officeMarked:"Marked as at the office ({n}).",officeUnmarked:"Office mark removed.",officeBulk:"Mark days without records as office…",officeBulkQ:"Mark {n} weekday(s) without records in {m} as “At the office (on site)”?\n{list}",officeBulkNone:"There are no weekdays without records to mark this month.",weekGoalLbl:"Weekly target",weekHol:"{n} holiday(s): reduced target",noOvertime:"no overtime",extraShort:"OT",calTap:"Tap a day to see its records or mark it as office or vacation. Colors = activity; red = holiday.",calEmpty:"No records this month",
   date:"Date",in:"In",out:"Out",notes:"Notes",save:"Save",cancel:"Cancel",
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",checkIn:"Clock in",checkOut:"Clock out",
@@ -1189,7 +1211,7 @@ const pad = n => String(n).padStart(2,"0");
 const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
 const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const isoDay  = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const fmtDur  = (ms, sec) => { const neg = ms<0; ms=Math.abs(ms); if (!sec) ms = Math.round(ms/60000)*60000; /* h:mm redondeado al minuto */ const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
+const fmtDur  = (ms, sec) => { const neg = ms<0; ms=Math.abs(ms); if (!sec) ms = Math.floor(ms/60000)*60000; /* h:mm: solo minutos completos (como el cronómetro) */ const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60);
   return (neg?"-":"") + (sec ? `${h}:${pad(m)}:${pad(s%60)}` : `${h}:${pad(m)}`); };
 const hoursDec = ms => (ms/3600000).toFixed(2);
 const startOfDay = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
@@ -1222,7 +1244,10 @@ const mins = ms => Math.round(ms/60000);
    se registran solo como referencia (se muestran aparte en la barra, el reporte y el PDF). */
 function workedMs(r, now=new Date()){
   const end = r.end ? new Date(r.end) : now;
-  return Math.max(0, end - new Date(r.start));
+  const ms = Math.max(0, end - new Date(r.start));
+  // Registro terminado: se cuentan solo minutos completos, así la suma de los renglones del PDF
+  // coincide siempre con el total. El turno en curso conserva los segundos para el cronómetro.
+  return r.end ? Math.floor(ms / 60000) * 60000 : ms;
 }
 /* Total trabajado entre dos fechas (por fecha de entrada) */
 function totalBetween(from, to){
@@ -1340,6 +1365,51 @@ async function cfgProblem(long){
     return t("cfgReload");                     // el archivo ya está bien en el servidor: falta recargar la app
   }catch(e){ return t("cfgOffline"); }
 }
+/* ---------------- Datos de la empresa (razón social, RFC, registro patronal) ----------------
+   En config.js van CIFRADOS (AES-GCM con una llave derivada del "código de empresa" con PBKDF2),
+   así no se leen en GitHub. El empleado los desbloquea una vez: con el enlace que le manda RH
+   (…/index.html#empresa=CÓDIGO) o escribiendo el código en Ajustes → Empleado.
+   También se aceptan en claro: company: { name, rfc, reg }. */
+const b64d = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const hexd = h => new Uint8Array(String(h).match(/../g).map(x => parseInt(x, 16)));
+const companyCfg = () => (window.APP_CONFIG || {}).company || null;
+const companySig = c => c && c.data ? `${c.salt}.${c.iv}` : "";
+function companyInfo(){
+  const c = companyCfg(); if (!c) return null;
+  if (!c.data) return c.name ? {name:c.name, rfc:c.rfc||"", reg:c.reg||""} : null;       // en claro
+  const st = S.settings.company;
+  return st && st.sig === companySig(c) ? st : null;
+}
+async function unlockCompany(code){
+  const c = companyCfg(); if (!c || !c.data) return false;
+  try{
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(code).trim().toUpperCase()), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt:hexd(c.salt), iterations:Number(c.iterations)||310000},
+      base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv:hexd(c.iv)}, key, b64d(c.data));
+    const d = JSON.parse(new TextDecoder().decode(plain));
+    S.settings.company = {sig: companySig(c), name: d.name||"", rfc: d.rfc||"", reg: d.reg||""}; save();
+    return true;
+  }catch(e){ return false; }
+}
+function renderCompany(){
+  const c = companyCfg(), info = companyInfo();
+  $("companyCard").hidden = !c;
+  if (!c) return;
+  $("companyInfo").innerHTML = info
+    ? `<div class="kv"><span>${t("companyName")}</span><b>${esc(info.name)}</b></div><div class="kv"><span>RFC</span><b>${esc(info.rfc)}</b></div>`
+      + (info.reg ? `<div class="kv"><span>${t("companyReg")}</span><b>${esc(info.reg)}</b></div>` : "")
+    : `<div class="warnbox">${t(S.settings.company ? "companyChanged" : "companyMissing")}</div>`;
+  $("companyUnlock").hidden = !!info || !c.data;
+}
+/* Enlace de RH: #empresa=CÓDIGO → se cargan los datos y el código se borra de la dirección */
+async function companyFromLink(){
+  const m = location.hash.match(/empresa=([A-Za-z0-9-]+)/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (await unlockCompany(m[1])){ toast(t("companyLoaded")); renderAll(); }
+  else uiAlert(t("companyBadCode"));
+}
+const CURP_RE = /^[A-Z][AEIOUX][A-Z]{2}\d{6}[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d$/;
 function adminState(){
   if (!window.APP_CONFIG) return "noconfig";
   const ac = CFG.adminCode;
@@ -1366,7 +1436,7 @@ async function askAdmin(){
 }
 async function adminUnlock(){
   if (!(await askAdmin())) return;
-  S.settings.locked = false; save(); renderSecurity(); toast(t("unlocked"));
+  S.settings.locked = false; S.settings.curpSet = false; S.settings.puestoSet = false; save(); renderSecurity(); toast(t("unlocked"));
 }
 /* Restablecer Face ID / huella: para cuando la llave se borró del teléfono (app Contraseñas),
    se cambió de dispositivo o la verificación falla siempre. Con el código de administrador se
@@ -1378,6 +1448,29 @@ async function adminBioReset(){
   save(); renderSecurity();
   if (bioSupported && await uiConfirm(t("bioResetNow"))) await bioEnroll();
   else toast(t("bioResetDone"));
+}
+/* Método con que el dispositivo verifica a la persona (para el PDF). El navegador no dice cuál
+   sensor se usó, así que se deduce del equipo: iPhone sin botón de inicio → Face ID; iPhone con
+   botón (SE) → Touch ID; iPad → Face ID / Touch ID; Mac → Touch ID; Windows → Windows Hello;
+   Android → huella o rostro. */
+function authMethod(){
+  const ua = navigator.userAgent;
+  if (device() === "ios"){
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ipad";
+    return Math.max(screen.width, screen.height) >= 812 ? "faceid" : "touchid";
+  }
+  if (device() === "android") return "android";
+  if (/Windows/.test(ua)) return "hello";
+  if (/Macintosh/.test(ua)) return "touchid";
+  return "platform";
+}
+const AUTH_LBL = {faceid:["Face ID","Face ID"], touchid:["Touch ID","Touch ID"], ipad:["Face/Touch ID","Face/Touch ID"],
+  hello:["Win. Hello","Win. Hello"], android:["Huella/rostro","Finger/face"], platform:["Biometría","Biometric"], bio:["Biométrico","Biometric"]};
+const authLbl = (k, en) => (AUTH_LBL[k] || AUTH_LBL.bio)[en ? 1 : 0];
+/* Texto de verificación de un registro: método de entrada y salida ("—" = sin verificación) */
+function verifText(r, en){
+  const a = r.bioIn ? authLbl(r.authIn || "bio", en) : "—", b = r.bioOut ? authLbl(r.authOut || "bio", en) : "—";
+  return a === b ? a : `${a} / ${b}`;
 }
 function deviceId(){
   if (!S.deviceId){
@@ -1401,6 +1494,7 @@ function renderSecurity(){
   $("unlockBtn").disabled = !isLocked();
   $("bioResetBtn").parentElement.style.display = bio ? "" : "none";
   $("sName").disabled = $("sUser").disabled = isLocked();
+  $("sCurp").disabled = isLocked() && !!S.settings.curpSet; $("sPuesto").disabled = isLocked() && !!S.settings.puestoSet;
   $("devIdNow").textContent = deviceId();
 }
 
@@ -1436,16 +1530,18 @@ async function onMainRun(my){
   if (my !== mainSeq) return;                 // se tocó otra vez mientras esperaba: cuenta solo el último toque
   const verified = !!S.settings.bio;
   if (!S.settings.locked){ S.settings.locked = true; renderSecurity(); }   // nombre e ID quedan fijos
+  if (S.settings.curp && !S.settings.curpSet){ S.settings.curpSet = true; renderSecurity(); }      // CURP y puesto también, una vez escritos
+  if (S.settings.puesto && !S.settings.puestoSet){ S.settings.puestoSet = true; renderSecurity(); }
   if (!S.active){
     const now = new Date().toISOString();
     S.active = { id:uid(), start:now, breaks:[], activity:$("fActivity").value, client:$("fClient").value.trim(),
                  ref:$("fRef").value.trim(), notes:"", tz:Intl.DateTimeFormat().resolvedOptions().timeZone,
-                 dev: deviceId(), bioIn: verified };
+                 dev: deviceId(), bioIn: verified, ...(verified ? {authIn: authMethod()} : {}) };
     save(); renderClock();
   } else {
     const a = S.active, now = new Date().toISOString();
     a.breaks.forEach(b => { if(!b.end) b.end = now; });
-    a.end = now; a.bioOut = verified; a.dev = a.dev || deviceId(); S.active = null;
+    a.end = now; a.bioOut = verified; if (verified) a.authOut = authMethod(); a.dev = a.dev || deviceId(); S.active = null;
     if (durMs(a) < MIN_KEEP_MS){ markRemoved(a.id); save(); renderAll(); toast(t("discardedShort")); return; }   // menos de 1 min: no se guarda
     S.records.push(a);
     const gone = purgeShortFirsts();
@@ -1836,7 +1932,8 @@ function weekStats(w0, now = new Date()){
     const d = addDays(w0, k), ms = totalBetween(d, addDays(d, 1), now), h = holidayName(d);
     wk += ms; if (h){ holMs += ms; if (k < 5) hol++; }
   }
-  const goal = Math.max(0, CFG.weeklyHours * 3600000 - hol * day), normal = wk - holMs;
+  const fm = x => Math.floor(x / 60000) * 60000;                 // minutos completos, como se muestran
+  const goal = Math.max(0, CFG.weeklyHours * 3600000 - hol * day), normal = fm(wk) - fm(holMs);
   return { wk, goal, hol, holMs, over: holMs + Math.max(0, normal - goal), left: Math.max(0, goal - normal) };
 }
 const ACT_EN = {"FAT":"FAT","Instalación":"Installation","Puesta en marcha":"Commissioning","Entrenamiento":"Training",
@@ -2067,10 +2164,14 @@ async function exportPdf(){
 
   // ---- Campos subrayados ----
   const en = S.settings.lang === "en";
-  const L = en ? ["Name:","User ID:","Approver:"] : ["Nombre:","ID de usuario:","Aprobador:"];
-  const Rr = en ? ["Report:","Period:","Work week:"] : ["Reporte:","Periodo:","Semana laboral:"];
-  const left  = [S.settings.name, S.settings.userId, S.settings.approver||""];
-  const right = [repNo, `${R.cw.replace(/-\d+$/,"")} · ${dmyDot(R.from).slice(0,6)} – ${dmyDot(R.to)}`, `${CFG.weeklyHours} h` + (R.hols.length ? ` (${fmtGoal(R.goal)} h)` : "")];
+  const co = companyInfo();
+  const L = en ? ["Employer:","Name:","CURP:","Approver:"] : ["Empresa:","Nombre:","CURP:","Aprobador:"];
+  const Rr = en ? ["RFC:","User ID:","Position:","Report:"] : ["RFC:","ID de usuario:","Puesto:","Reporte:"];
+  const left  = [co ? co.name : "", S.settings.name, S.settings.curp||"", S.settings.approver||""];
+  const right = [co ? co.rfc + (co.reg ? (en ? " · Employer reg.: " : " · Reg. patronal: ") + co.reg : "") : "", S.settings.userId, S.settings.puesto||"", repNo];
+  const L2 = en ? ["Period:"] : ["Periodo:"], R2 = en ? ["Work week:"] : ["Semana laboral:"];
+  const left2 = [`${R.cw.replace(/-\d+$/,"")} · ${dmyDot(R.from).slice(0,6)} – ${dmyDot(R.to)}`], right2 = [`${CFG.weeklyHours} h` + (R.hols.length ? ` (${fmtGoal(R.goal)} h)` : "")];
+  L.push(...L2); Rr.push(...R2); left.push(...left2); right.push(...right2);
   // Posiciones calculadas según el ancho real de las etiquetas, para que nada se encime
   doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
   const lw = Math.max(...L.map(x => doc.getTextWidth(x))), rw = Math.max(...Rr.map(x => doc.getTextWidth(x)));
@@ -2081,20 +2182,20 @@ async function exportPdf(){
   const fit = (txt, x, y, maxW) => { let fs = 11; doc.setFont("helvetica","normal");
     do { doc.setFontSize(fs); if (doc.getTextWidth(txt) <= maxW) break; fs -= 0.5; } while (fs > 7);
     doc.text(txt, x, y); };
-  let y = 46;
+  let y = 44;
   doc.setLineWidth(0.3);
-  for (let i=0;i<3;i++){
+  for (let i=0;i<L.length;i++){
     doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
     doc.text(L[i], lx0, y); doc.text(Rr[i], rx0, y);
     fit(String(left[i]||""), lv, y-0.4, lEnd - lv - 1);
     fit(String(right[i]||""), rv, y-0.4, rEnd - rv - 1);
     doc.line(lv, y+2, lEnd, y+2); doc.line(rv, y+2, rEnd, y+2);
-    y += 10;
+    y += 8.2;
   }
 
   // ---- Tabla ----
   const head = [["#", en?"Date":"Fecha", en?"Day":"Día", t("activity"), en?"Client / Site":"Cliente / Sitio",
-                 t("in"), t("out"), t("meal"), t("pdfRest"), t("pdfHours"), t("notes")]];
+                 t("in"), t("out"), t("meal"), t("pdfRest"), t("pdfHours"), en ? "Verified" : "Verificación", t("notes")]];
   // Filas: registros + feriados sin registro ("Feriado"); lo trabajado en feriado se marca como tiempo extra
   const rows = R.recs.map(r => ({kind: holidayName(new Date(r.start)) ? "holwork" : "rec", r, d: new Date(r.start)}));
   R.hols.filter(h => !h.worked).forEach(h => rows.push({kind:"hol", d:h.d, name:h.name}));
@@ -2103,27 +2204,28 @@ async function exportPdf(){
   rows.sort((a,b) => a.d - b.d);
   let rowNo = 0;
   const body = rows.map(row => {
-    if (row.kind === "hol") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"HOLIDAY":"FERIADO"), row.name, "", "", "", "", "—", ""];
-    if (row.kind === "vacation") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"VACATION":"VACACIONES"), "", "", "", "", "", "—", ""];
-    if (row.kind === "office") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"OFFICE":"OFICINA"), (en?"On site at the office":"Presencial en la oficina"), "", "", "", "", "—", ""];
+    if (row.kind === "hol") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"HOLIDAY":"FERIADO"), row.name, "", "", "", "", "—", "", ""];
+    if (row.kind === "vacation") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"VACATION":"VACACIONES"), "", "", "", "", "", "—", "", ""];
+    if (row.kind === "office") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"OFFICE":"OFICINA"), (en?"On site at the office":"Presencial en la oficina"), "", "", "", "", "—", "", ""];
     const r = row.r, s=new Date(r.start), e=new Date(r.end);
     return [pad(++rowNo), ymd(s), t("wd")[s.getDay()], actLabel(r.activity) + (r.manual?" *":"") + (r.imported?" †":""),
       [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
-      fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)),
+      fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), verifText(r, en),
       (row.kind === "holwork" ? (en ? `Holiday (${holidayName(s)}): overtime` : `Feriado (${holidayName(s)}): tiempo extra`) + (r.notes ? " · " : "") : "") + (r.notes||"")]; });
   const colX = {};                                     // posición real de cada columna (para alinear totales)
   doc.autoTable({ startY: y+2, head, body, theme:"plain", margin:{left:M, right:M},
     styles:{font:"helvetica", fontSize:8.5, cellPadding:{top:1.6,bottom:1.6,left:1.2,right:1.2}, textColor:[17,17,17], valign:"top"},
     headStyles:{fontStyle:"bold", fontSize:8.5, overflow:"visible"},
-    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:18.5}, 2:{cellWidth:9}, 3:{cellWidth:26}, 4:{cellWidth:24},
-                  5:{cellWidth:14.5}, 6:{cellWidth:13}, 7:{cellWidth:14.5, halign:"right"}, 8:{cellWidth:17.5, halign:"right"},
-                  9:{cellWidth:12.5, halign:"right", fontStyle:"bold"}, 10:{}},
+    columnStyles:{0:{cellWidth:7}, 1:{cellWidth:18.5}, 2:{cellWidth:9}, 3:{cellWidth:24}, 4:{cellWidth:22},
+                  5:{cellWidth:13}, 6:{cellWidth:13}, 7:{cellWidth:12, halign:"right"}, 8:{cellWidth:14.5, halign:"right"},
+                  9:{cellWidth:12.5, halign:"right", fontStyle:"bold"}, 10:{cellWidth:18, fontSize:7.5, textColor:[55,65,81]}, 11:{}},
     didParseCell: d => { if (d.section==="head" && [7,8,9].includes(d.column.index)) d.cell.styles.halign = "right";
       if (d.section==="body"){ const k = rows[d.row.index].kind;
         if (k === "hol"){ d.cell.styles.fillColor = [254,242,242]; d.cell.styles.textColor = [185,28,28]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "vacation"){ d.cell.styles.fillColor = [254,249,195]; d.cell.styles.textColor = [133,77,14]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "office"){ d.cell.styles.fillColor = [253,242,248]; d.cell.styles.textColor = [157,23,77]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
-        if (k === "holwork" && [9,10].includes(d.column.index)){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; } } },
+        if (d.column.index === 10 && d.cell.raw === "—" && k !== "hol" && k !== "vacation" && k !== "office"){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; }
+        if (k === "holwork" && [9,11].includes(d.column.index)){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; } } },
     didDrawCell: d => {
       if (d.section==="head"){ colX[d.column.index] = {x:d.cell.x, w:d.cell.width};
         if (d.column.index===0){ doc.setLineWidth(0.4); doc.line(M, d.cell.y+d.cell.height, R_, d.cell.y+d.cell.height); } } } });
@@ -2158,8 +2260,8 @@ async function exportPdf(){
   const devs = [...new Set(R.recs.map(r=>r.dev).filter(Boolean))];
   const nBio = R.recs.filter(r => r.bioIn && r.bioOut).length;
   y += 5;
-  doc.text(en ? `Device: ${devs.join(", ") || "—"}.  Checks verified with Face ID / fingerprint: ${nBio} of ${R.recs.length}.`
-              : `Dispositivo: ${devs.join(", ") || "—"}.  Registros verificados con Face ID / huella: ${nBio} de ${R.recs.length}.`, M, y);
+  doc.text(en ? `Device: ${devs.join(", ") || "—"}.  Checks verified with Face ID / fingerprint: ${nBio} of ${R.recs.length} (“—” in Verified = no verification).`
+              : `Dispositivo: ${devs.join(", ") || "—"}.  Registros verificados con Face ID / huella: ${nBio} de ${R.recs.length} («—» en Verificación = sin verificar).`, M, y);
   const resets = (S.bioResets||[]).map(d=>new Date(d)).filter(d => d >= R.from && d < addDays(R.to,1));
   if (resets.length){ y += 5;
     doc.text(en ? `Face ID / fingerprint reset by administrator: ${resets.map(d=>fmtDate(d)+" "+fmtTime(d)).join(", ")}.`
@@ -2426,6 +2528,15 @@ function bindSettings(){
   $("remOut").onchange = e => { rem().out = e.target.value || REM_DEFAULT.out; save(); renderRemSettings(); renderReminderWarn(); };
   $("remInApp").onchange = e => { rem().inApp = e.target.checked; save(); renderReminderWarn(); };
   $("sApprover").value = s.approver || "";
+  // CURP y puesto: se pueden escribir mientras estén vacíos o los datos no estén bloqueados
+  $("sCurp").value = s.curp || ""; $("sPuesto").value = s.puesto || "";
+  const curpNote = () => { const v = (s.curp||""); $("curpNote").hidden = !v || CURP_RE.test(v); $("curpNote").textContent = t("curpBad"); };
+  curpNote();
+  $("sCurp").oninput = $("sCurp").onchange = e => { if (isLocked() && S.settings.curpSet) return renderSecurity();
+    s.curp = e.target.value.trim().toUpperCase().replace(/\s/g,""); if (e.type === "change") e.target.value = s.curp; save(); curpNote(); };
+  $("sPuesto").oninput = $("sPuesto").onchange = e => { if (isLocked() && S.settings.puestoSet) return renderSecurity(); s.puesto = e.target.value.trim(); save(); };
+  $("companyBtn").onclick = async () => { const code = $("companyCodeIn").value; if (!code.trim()) return;
+    if (await unlockCompany(code)){ $("companyCodeIn").value = ""; toast(t("companyLoaded")); renderAll(); } else uiAlert(t("companyBadCode")); };
   // Se guarda al escribir (input) y al salir del campo (change): así también cuenta el autocompletado del iPad/iPhone
   $("sApprover").oninput = $("sApprover").onchange = e => { S.settings.approver = e.target.value.trim(); save(); };
   ["sName","sUser"].forEach(id => $(id).addEventListener("input", () => $(id).classList.remove("missing")));
@@ -2466,7 +2577,7 @@ function renderClients(){
   const set = [...new Set(S.records.map(r=>r.client).filter(Boolean))].slice(-30);
   $("clientList").innerHTML = set.map(c=>`<option value="${esc(c)}">`).join("");
 }
-function renderAll(){ applyTexts(); fillActivities($("fActivity")); fillActivities($("eActivity")); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); if ($("sList")) renderSettingsList();
+function renderAll(){ applyTexts(); fillActivities($("fActivity")); fillActivities($("eActivity")); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); if ($("sList")) renderSettingsList(); renderCompany();
   if ($("tab-calendar").classList.contains("on")) renderCalendar(); }
 /* Ajustes: lista ↔ pantalla de un grupo */
 function showSettingsPage(k){
@@ -2527,6 +2638,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b
 /* Cualquier error inesperado se muestra en un aviso (en lugar de que la app "no haga nada") */
 addEventListener("error", e => { try{ toast(`${t("errGeneric")}: ${e.message}`); }catch(_){} });
 addEventListener("unhandledrejection", e => { try{ toast(`${t("errGeneric")}: ${(e.reason && e.reason.message) || e.reason}`); }catch(_){} });
+companyFromLink();
 let purgedAtStart = 0; try{ purgedAtStart = purgeShortFirsts().length; }catch(e){ console.error(e); }
 try{ applyColor(); bindSettings(); }catch(e){ console.error(e); toast(`${t("errGeneric")}: ${e.message}`); }
 try{ renderReport(); renderAll(); }catch(e){ console.error(e); toast(`${t("errGeneric")}: ${e.message}`); }
@@ -2582,7 +2694,16 @@ async function askUnmarked(){
   renderAll(); renderReport();
   return true;
 }
-$("pdfBtn").onclick = async () => { if (await askUnmarked()) exportPdf(); };
+/* Datos que pide la ley en el registro: empresa (razón social y RFC), CURP y puesto */
+async function askMissingData(){
+  const miss = [];
+  if (companyCfg() && !companyInfo()) miss.push(t("missCompany"));
+  if (!S.settings.curp) miss.push("CURP");
+  if (!S.settings.puesto) miss.push(t("position"));
+  if (!miss.length) return true;
+  return uiConfirm(t("missData").replace("{list}", miss.join(", ")));
+}
+$("pdfBtn").onclick = async () => { if (await askUnmarked() && await askMissingData()) exportPdf(); };
 $("csvBtn").onclick = async () => { if (await askUnmarked()) exportCsv(); };
 $("pdfShare").onclick = () => pdfBlob && shareFile(pdfBlob, pdfFileName, "application/pdf");
 $("pdfClose").onclick = () => $("pdfModal").classList.remove("on");
