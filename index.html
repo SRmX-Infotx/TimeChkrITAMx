@@ -59,7 +59,9 @@ main{max-width:720px;margin:0 auto;padding:calc(var(--headh, 60px) + 16px) 16px 
 
 .tab{display:none}.tab.on{display:block}
 #tab-clock.on{display:flex;flex-direction:column}
-#tab-clock.offMode #startFields{order:1}#tab-clock.offMode .actions{order:2;padding:0;margin:0 0 12px}#tab-clock.offMode .bigbtn{margin-top:0;padding:14px;font-size:19px}#tab-clock.offMode #startFields{margin-bottom:10px}#tab-clock.offMode .dash{order:3}   /* fuera de turno: primero los campos y el botón */
+#tab-clock.offMode #startFields{order:1}#tab-clock.offMode .actions{order:2;padding:0;margin:0 0 12px}#tab-clock.offMode .bigbtn{margin-top:0;padding:14px;font-size:19px}#tab-clock.offMode #startFields{margin-bottom:10px}
+#startFields{padding-top:12px}#startFields .row:first-child > * > label{margin-top:0}   /* menos espacio arriba de Actividad y Cliente */
+@media (max-width:359px){ #startFields .row:first-child > * + * > label{margin-top:10px} }#tab-clock.offMode .dash{order:3}   /* fuera de turno: primero los campos y el botón */
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -258,6 +260,7 @@ input.missing{border-color:var(--notice);box-shadow:0 0 0 3px color-mix(in srgb,
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12.5px;color:var(--muted)}
 .legend b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 .weekbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:92px;--wb:68px}
+.weekCard{padding-top:8px}.weekCard .dashHead{margin-bottom:2px}.weekCard .weekbars{height:84px;--wb:62px}   /* menos espacio arriba de la gráfica de la semana */
 .wbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;font-size:11px;color:var(--muted)}
 .wbar i{display:block;width:100%;min-height:4px;border-radius:5px;background:var(--btn)}
 .wbar.has i{background:var(--accent)}
@@ -276,7 +279,7 @@ input.missing{border-color:var(--notice);box-shadow:0 0 0 3px color-mix(in srgb,
 @media (max-height:720px){
   .heroL .timer{font-size:44px}.heroSub{margin-bottom:10px}
   .dash{padding:12px 14px;margin-bottom:10px}.dashHead{margin-bottom:8px}
-  .weekbars{height:70px;--wb:46px}.weekNote{margin-top:8px}
+  .weekbars,.weekCard .weekbars{height:70px;--wb:46px}.weekNote{margin-top:8px}
   .roundBtns{gap:22px;margin:2px 0}.rbtn .ri{width:50px;height:50px}.rbtn{font-size:12px;gap:4px}
   .bigbtn{padding:15px;margin-top:10px}
 }
@@ -385,7 +388,7 @@ body.kb-open .actions{bottom:0}
     </div>
 
     <!-- Semana actual (CW) por día -->
-    <div class="card dash">
+    <div class="card dash weekCard">
       <div class="dashHead"><span class="wknav"><button class="wkarrow" id="wkPrev" aria-label="Semana anterior">‹</button><span id="cwLabel"></span><button class="wkarrow" id="wkNext" aria-label="Semana siguiente">›</button></span><span><b class="big" id="tWeek">0:00</b> / <span id="weekGoal"></span></span></div>
       <div class="weekbars" id="weekBars"></div>
       <div class="sub weekNote" id="weekNote"></div>
@@ -708,8 +711,12 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.41.1";
+const APP_VERSION = "1.41.3";
 const RELEASE_NOTES = {
+  "1.41.3": {date:"2026-12-29", es:"Pantalla Tiempo: menos espacio arriba de la gráfica de la semana.",
+    en:"Time screen: less space above the week chart."},
+  "1.41.2": {date:"2026-12-29", es:"Pantalla Tiempo: menos espacio arriba de «Actividad» y «Cliente / Sitio».",
+    en:"Time screen: less space above «Activity» and «Client / Site»."},
   "1.41.1": {date:"2026-12-29", es:"Pantalla Tiempo: menos espacio alrededor del botón «Registrar entrada», para que la gráfica de la semana se vea completa.",
     en:"Time screen: less space around the «Clock in» button so the week chart fits on screen."},
   "1.41.0": {date:"2026-12-29", es:"Viajes y hora real. Cada registro guarda la zona horaria donde se hizo y se muestra siempre con la hora local de ese lugar, aunque después se regrese a México (antes se mostraba con la zona actual del teléfono). Si la zona es distinta a la de la oficina, la app y el PDF indican la zona y la hora equivalente de la oficina. Además, al registrar entrada y salida se compara la hora del teléfono con la hora de internet: cambiar de país no cuenta, pero si la hora se cambió a mano el registro queda marcado en rojo en el PDF y la app muestra un aviso.",
