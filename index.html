@@ -368,6 +368,7 @@ body.kb-open .actions{bottom:0}
     </div>
     <div class="sub heroSub" id="since"></div>
     <div id="longWarn"></div>
+    <div id="clockWarn"></div>
     <div id="remWarn"></div>
     <div id="backupWarn"></div>
 
@@ -619,6 +620,7 @@ body.kb-open .actions{bottom:0}
     <div><label data-i="in">Entrada</label><input type="time" id="eIn"></div>
     <div id="eOutWrap"><label data-i="out">Salida</label><input type="time" id="eOut"></div>
   </div>
+  <p class="note" id="eTimeInfo" style="margin:2px 0 6px"></p>
   <div class="row">
     <div><label data-i="activity">Actividad</label><select id="eActivity"></select></div>
     <div><label data-i="client">Cliente / Sitio</label><input id="eClient" list="clientList"></div>
@@ -706,8 +708,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.40.0";
+const APP_VERSION = "1.41.0";
 const RELEASE_NOTES = {
+  "1.41.0": {date:"2026-12-29", es:"Viajes y hora real. Cada registro guarda la zona horaria donde se hizo y se muestra siempre con la hora local de ese lugar, aunque después se regrese a México (antes se mostraba con la zona actual del teléfono). Si la zona es distinta a la de la oficina, la app y el PDF indican la zona y la hora equivalente de la oficina. Además, al registrar entrada y salida se compara la hora del teléfono con la hora de internet: cambiar de país no cuenta, pero si la hora se cambió a mano el registro queda marcado en rojo en el PDF y la app muestra un aviso.",
+    en:"Travel and real time. Each record keeps the time zone where it was made and always shows the local time of that place, even after returning to Mexico (before, it used the phone's current zone). If the zone differs from the office's, the app and the PDF show the zone and the matching office time. Clock-in and clock-out now also compare the phone's time with internet time: changing country doesn't count, but a manually changed time flags the record in red in the PDF and the app shows a warning."},
   "1.40.0": {date:"2026-12-29", es:"Datos que pide la ley para el registro de jornada: el PDF ahora incluye la empresa (razón social y RFC, y registro patronal si se configura), la CURP y el puesto del empleado. La razón social y el RFC van cifrados en config.js (no se leen en GitHub); cada empleado los carga una vez con el código o enlace que le manda RH (Ajustes → Empleado → Empresa). CURP y puesto se escriben en Ajustes → Empleado y quedan bloqueados después del primer registro. Si falta algún dato, la app avisa antes de exportar.",
             en:"Data required by law for time records: the PDF now includes the employer (legal name and RFC, plus employer registration if set), and the employee’s CURP and position. Legal name and RFC are encrypted in config.js (not readable on GitHub); each employee loads them once with the code or link HR sends (Settings → Employee → Employer). CURP and position are entered in Settings → Employee and locked after the first record. If anything is missing, the app warns before exporting."},
   "1.39.0": {date:"2026-12-29", es:"El PDF tiene una columna nueva “Verificación” con el método con que se verificó cada registro: Face ID, Touch ID, Windows Hello o huella/rostro (Android); si la entrada y la salida se verificaron distinto se muestran ambos, y “—” en rojo significa sin verificación. Los registros anteriores aparecen como “Biométrico”. Además, los totales en horas y minutos ahora cuentan solo minutos completos, igual que el cronómetro.",
@@ -907,6 +911,8 @@ const T = {
   shareSave:"Guardar / Compartir",close:"Cerrar",
   off:"Fuera de turno",working:"Trabajando",checkIn:"Registrar entrada",checkOut:"Registrar salida",
   since:"Desde las",lastOut:"Última salida",
+  clockWarn:"La hora de este teléfono no coincide con la hora real (diferencia {d}). Activa la hora automática: Ajustes → General → Fecha y hora → Ajustar automáticamente. Los registros con la hora alterada quedan marcados en el reporte.",
+  clockTag:"Hora alterada", zoneLbl:"Hora local", homeLbl:"Hora de la oficina", clockOk:"Hora verificada con internet", clockNo:"Hora sin verificar (sin internet)",
   longWarn:"Llevas más de 14 h en turno. Si olvidaste registrar tu salida, regístrala ahora y avisa a tu aprobador.",
   activeTitle:"Turno en curso",
   noRecords:"Aún no hay registros. Registra tu entrada en la pestaña Tiempo.",week:"Semana del",
@@ -935,6 +941,8 @@ const T = {
   shareSave:"Save / Share",close:"Close",
   off:"Off shift",working:"Working",checkIn:"Clock in",checkOut:"Clock out",
   since:"Since",lastOut:"Last clock-out",
+  clockWarn:"This phone's time doesn't match the real time (off by {d}). Turn on automatic time: Settings → General → Date & Time → Set Automatically. Records made with an altered time are flagged in the report.",
+  clockTag:"Altered time", zoneLbl:"Local time", homeLbl:"Office time", clockOk:"Time verified online", clockNo:"Time not verified (offline)",
   longWarn:"You've been on shift for more than 14 h. If you forgot to clock out, clock out now and tell your approver.",
   activeTitle:"Current shift",
   noRecords:"No records yet. Clock in on the Time tab.",week:"Week of",
@@ -967,10 +975,110 @@ function stripLocation(st){
    - menos de 15 minutos: el empleado puede eliminarlos desde su detalle. */
 const MIN_KEEP_MS = 60*1000, SHORT_MS = 15*60*1000;
 const durMs = r => new Date(r.end) - new Date(r.start);
+/* ---------- Hora local de cada registro ----------
+   Cada registro guarda la zona horaria del teléfono al entrar (tz, offIn) y al salir (tzOut, offOut).
+   Las horas se muestran SIEMPRE como se veían en el teléfono en ese lugar, aunque después se viaje
+   a otro país; las horas trabajadas se calculan con el instante real (no cambian por la zona). */
+let _hereTz = "", _hereAt = 0;
+const hereTz = () => { if (Date.now() - _hereAt > 10000){ try { _hereTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { _hereTz = ""; } _hereAt = Date.now(); } return _hereTz; };
+const _tzFmt = {};
+function tzParts(d, tz){
+  const f = _tzFmt[tz] || (_tzFmt[tz] = new Intl.DateTimeFormat("en-US", {timeZone:tz, hourCycle:"h23", year:"numeric", month:"numeric",
+              day:"numeric", hour:"numeric", minute:"numeric", second:"numeric"}));
+  const p = {}; f.formatToParts(d).forEach(x => p[x.type] = x.value);
+  return [+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second];
+}
+/* Fecha "de pared": un Date cuyas horas locales son las que marcaba el reloj en la zona tz */
+function wallAt(v, tz, off){
+  const d = new Date(v);
+  if (!tz || isNaN(d) || tz === hereTz()) return d;
+  try { const p = tzParts(d, tz); return new Date(p[0], p[1], p[2], p[3], p[4], p[5], d.getMilliseconds()); }
+  catch { return off != null ? new Date(+d + (off + d.getTimezoneOffset()) * 60000) : d; }
+}
+const RS = r => wallAt(r.start, r.tz, r.offIn);                                        // entrada (hora local del registro)
+const RE = (r, now) => r.end ? wallAt(r.end, r.tzOut || r.tz, r.offOut ?? r.offIn)       // salida
+                             : wallAt(now || new Date(), r.tz, r.offIn);
+const RB = (r, v) => wallAt(v, r.tz, r.offIn);                                          // comida / descanso
+/* Diferencia con UTC (min) de una zona en un instante */
+function tzOffset(tz, v, off){
+  const d = new Date(v);
+  if (!tz) return off != null ? off : -d.getTimezoneOffset();
+  try { const p = tzParts(d, tz); return Math.round((Date.UTC(p[0], p[1], p[2], p[3], p[4], p[5]) - Math.floor(d / 1000) * 1000) / 60000); }
+  catch { return off != null ? off : -d.getTimezoneOffset(); }
+}
+const utcTxt = m => "UTC" + (m < 0 ? "−" : "+") + Math.floor(Math.abs(m) / 60) + (Math.abs(m) % 60 ? ":" + pad(Math.abs(m) % 60) : "");
+const tzCity = tz => tz ? tz.split("/").pop().replace(/_/g, " ") : "";
+const HOME_TZ = () => CFG.homeTimeZone || "America/Mexico_City";
+/* Zona del registro, solo si su hora no coincide con la hora de la oficina (México por defecto) */
+function zoneOf(r){
+  if (!r || !r.tz) return null;
+  const oIn = tzOffset(r.tz, r.start, r.offIn), tzE = r.tzOut || r.tz, oOut = r.end ? tzOffset(tzE, r.end, r.offOut ?? r.offIn) : oIn;
+  const hIn = tzOffset(HOME_TZ(), r.start), hOut = r.end ? tzOffset(HOME_TZ(), r.end) : hIn;
+  if (oIn === hIn && oOut === hOut) return null;
+  const a = `${tzCity(r.tz)} (${utcTxt(oIn)})`, b = `${tzCity(tzE)} (${utcTxt(oOut)})`;
+  const na = `${tzCity(r.tz)} ${utcTxt(oIn)}`, nb = `${tzCity(tzE)} ${utcTxt(oOut)}`;
+  return { label: a === b ? a : `${a} → ${b}`, note: na === nb ? na : `${na} → ${nb}`, short: utcTxt(oIn) + (oIn === oOut ? "" : " → " + utcTxt(oOut)) };
+}
+/* La misma hora vista en la oficina (para RH) */
+const homeTime = v => fmtTime(wallAt(v, HOME_TZ()));
+
+/* ---------- Hora del teléfono comparada con la hora real ----------
+   Se compara el instante universal (UTC) del teléfono con la hora del servidor de GitHub (encabezado Date).
+   Cambiar de país o de zona horaria NO cuenta como alteración; cambiar la hora a mano, sí. */
+const CLOCK_TOL_MS = (Number((window.APP_CONFIG||{}).clockToleranceMin) > 0 ? Number(window.APP_CONFIG.clockToleranceMin) : 5) * 60000;
+let clockState = null;               // {skew: ms (teléfono − servidor), at: ms} de la última comprobación con internet
+async function checkClock(ms = 4000){
+  const ctl = window.AbortController ? new AbortController() : null;
+  const timer = setTimeout(() => ctl && ctl.abort(), ms);
+  try{
+    const t0 = Date.now();
+    const r = await fetch("version.json?clock=" + t0, {cache:"no-store", ...(ctl ? {signal: ctl.signal} : {})});
+    const t1 = Date.now(); clearTimeout(timer);
+    const h = r.headers.get("date"); if (!h) return null;
+    const srv = Date.parse(h); if (isNaN(srv) || t1 - t0 > ms) return null;
+    const mid = (t0 + t1) / 2, age = (parseInt(r.headers.get("age"), 10) || 0) * 1000;
+    // El encabezado trae segundos completos (+0.5 s en promedio). Si una copia intermedia lo reporta con "Age", se toma el más cercano.
+    const c1 = mid - (srv + 500), c2 = mid - (srv + age + 500);
+    const skew = Math.round(Math.abs(c1) <= Math.abs(c2) ? c1 : c2);
+    clockState = {skew, at: t1};
+    if (Math.abs(skew) <= CLOCK_TOL_MS) S.maxSeen = Math.max(t1, 0);      // hora confirmada: punto de referencia nuevo
+    renderClockWarn();
+    return skew;
+  }catch(e){ clearTimeout(timer); return null; }
+}
+/* Estado del reloj para guardarlo en un registro:
+   sk = diferencia en segundos con la hora real (si hubo internet), back = el reloj regresó en el tiempo (sin internet) */
+function clockMark(skew){
+  const now = Date.now(), o = {};
+  if (skew != null) o.sk = Math.round(skew / 1000);
+  else if (S.maxSeen && now < S.maxSeen - 2 * 60000) o.back = true;
+  return o;
+}
+const clockBad = (sk, back) => back || (sk != null && Math.abs(sk) * 1000 > CLOCK_TOL_MS);
+const skTxt = sk => { const m = Math.round(Math.abs(sk) / 60); return (sk >= 0 ? "+" : "−") + (m >= 60 ? Math.floor(m/60) + " h " + pad(m % 60) : m) + " min"; };
+/* Texto del reloj de un registro: "" si todo bien */
+function clockText(r, en){
+  const p = [];
+  if (clockBad(r.skIn, r.backIn)) p.push((en ? "In: " : "Entrada: ") + (r.backIn ? (en ? "clock set back" : "reloj atrasado") : skTxt(r.skIn)));
+  if (clockBad(r.skOut, r.backOut)) p.push((en ? "Out: " : "Salida: ") + (r.backOut ? (en ? "clock set back" : "reloj atrasado") : skTxt(r.skOut)));
+  return p.length ? (en ? "Phone clock altered · " : "Hora del teléfono alterada · ") + p.join(", ") : "";
+}
+function renderClockWarn(){
+  const el = $("clockWarn"); if (!el) return;
+  const bad = clockState && Math.abs(clockState.skew) > CLOCK_TOL_MS;
+  el.innerHTML = bad ? `<div class="warnbox" style="border-color:#dc2626">${t("clockWarn").replace("{d}", skTxt(clockState.skew / 1000))}</div>` : "";
+}
+/* Versión corta para la columna Verificación del PDF */
+function clockShort(r, en){
+  const v = [r.skIn, r.skOut].filter((x, i) => clockBad(x, i ? r.backOut : r.backIn) && x != null);
+  const back = r.backIn || r.backOut;
+  return (en ? "Clock altered" : "Reloj alterado") + (v.length ? " " + skTxt(v.sort((a,b) => Math.abs(b) - Math.abs(a))[0]) : back ? (en ? " (set back)" : " (atrasado)") : "");
+}
+const clockChecked = r => r.skIn != null && (r.skOut != null || !r.end);
 /* Solo se pueden eliminar los registros ADICIONALES de un día: el primer registro del día
    (el que empezó más temprano) queda protegido; los que se agregaron después sí se pueden borrar. */
-const firstOfDay = r => { const d0 = startOfDay(new Date(r.start)), d1 = addDays(d0, 1);
-  return S.records.filter(x => { const a = new Date(x.start); return a >= d0 && a < d1; })
+const firstOfDay = r => { const d0 = startOfDay(RS(r)), d1 = addDays(d0, 1);
+  return S.records.filter(x => { const a = RS(x); return a >= d0 && a < d1; })
     .sort((x, y) => (new Date(x.start) - new Date(y.start)) || String(x.id).localeCompare(String(y.id)))[0]; };
 const canDelete = r => !!(r && r.end && firstOfDay(r) && firstOfDay(r).id !== r.id);
 /* Si el PRIMER registro de un día duró menos de 15 minutos, se borra automáticamente
@@ -979,7 +1087,7 @@ const canDelete = r => !!(r && r.end && firstOfDay(r) && firstOfDay(r).id !== r.
 function purgeShortFirsts(){
   const out = [];
   for (;;){
-    const days = new Set(S.records.map(r => +startOfDay(new Date(r.start))));
+    const days = new Set(S.records.map(r => +startOfDay(RS(r))));
     let hit = null;
     for (const d of days){ const f = firstOfDay({start: new Date(d)}); if (f && f.end && durMs(f) < SHORT_MS){ hit = f; break; } }
     if (!hit) break;
@@ -997,6 +1105,7 @@ function load(){
 }
 function save(){
   S.updated = new Date().toISOString();
+  if (!clockState || Math.abs(clockState.skew) <= CLOCK_TOL_MS) S.maxSeen = Math.max(S.maxSeen || 0, Date.now());   // hora más alta vista (para notar si el reloj regresa)
   const json = JSON.stringify(S, (k,v)=> k==="_persisted" ? undefined : v);
   try{ localStorage.setItem(KEY, json); }catch(e){ uiAlert(e.message); }
   idbPut(json);                                   // copia de seguridad interna
@@ -1188,7 +1297,7 @@ function renderReminderWarn(){
   if (markOf(now) === "vacation" || holidayName(now)) { el.innerHTML = ""; return; }   // vacaciones o feriado: no se pide registrar entrada ni salida
   const at = hhmm => { const [h,m] = hhmm.split(":").map(Number); const d = new Date(now); d.setHours(h,m,0,0); return d; };
   const today = isoDay(now);
-  const checkedToday = S.records.some(x => isoDay(new Date(x.start))===today) || (S.active && isoDay(new Date(S.active.start))===today);
+  const checkedToday = S.records.some(x => isoDay(RS(x))===today) || (S.active && isoDay(RS(S.active))===today);
   let msg = "";
   if (!S.active && !checkedToday && now >= at(r.in)) msg = t("remMissIn");
   else if (S.active && new Date(S.active.start) < at(r.out) && now >= new Date(at(r.out).getTime() + 30*60000)) msg = t("remMissOut");  // solo si entró antes de su hora de salida
@@ -1252,8 +1361,8 @@ function workedMs(r, now=new Date()){
 /* Total trabajado entre dos fechas (por fecha de entrada) */
 function totalBetween(from, to){
   let ms = 0;
-  S.records.forEach(r => { const d=new Date(r.start); if(d>=from && d<to) ms += workedMs(r); });
-  if (S.active){ const d=new Date(S.active.start); if(d>=from && d<to) ms += workedMs(S.active); }
+  S.records.forEach(r => { const d=RS(r); if(d>=from && d<to) ms += workedMs(r); });
+  if (S.active){ const d=RS(S.active); if(d>=from && d<to) ms += workedMs(S.active); }
   return ms;
 }
 
@@ -1526,8 +1635,11 @@ async function onMainRun(my){
     const f = $(!S.settings.name ? "sName" : "sUser"); f.classList.add("missing"); setTimeout(() => f.focus(), 300);
     return;
   }
+  const ck = checkClock();                    // se compara la hora con el servidor mientras se verifica Face ID
   if (!(await guard())) return;
   if (my !== mainSeq) return;                 // se tocó otra vez mientras esperaba: cuenta solo el último toque
+  const cm = clockMark(await ck);
+  if (my !== mainSeq) return;
   const verified = !!S.settings.bio;
   if (!S.settings.locked){ S.settings.locked = true; renderSecurity(); }   // nombre e ID quedan fijos
   if (S.settings.curp && !S.settings.curpSet){ S.settings.curpSet = true; renderSecurity(); }      // CURP y puesto también, una vez escritos
@@ -1535,13 +1647,16 @@ async function onMainRun(my){
   if (!S.active){
     const now = new Date().toISOString();
     S.active = { id:uid(), start:now, breaks:[], activity:$("fActivity").value, client:$("fClient").value.trim(),
-                 ref:$("fRef").value.trim(), notes:"", tz:Intl.DateTimeFormat().resolvedOptions().timeZone,
+                 ref:$("fRef").value.trim(), notes:"", tz:hereTz(), offIn: -new Date(now).getTimezoneOffset(),
+                 ...(cm.sk != null ? {skIn: cm.sk} : {}), ...(cm.back ? {backIn: true} : {}),
                  dev: deviceId(), bioIn: verified, ...(verified ? {authIn: authMethod()} : {}) };
     save(); renderClock();
   } else {
     const a = S.active, now = new Date().toISOString();
     a.breaks.forEach(b => { if(!b.end) b.end = now; });
-    a.end = now; a.bioOut = verified; if (verified) a.authOut = authMethod(); a.dev = a.dev || deviceId(); S.active = null;
+    a.end = now; a.bioOut = verified;
+    const tzo = hereTz(); if (tzo && tzo !== a.tz) a.tzOut = tzo; a.offOut = -new Date(now).getTimezoneOffset();
+    if (cm.sk != null) a.skOut = cm.sk; if (cm.back) a.backOut = true; if (verified) a.authOut = authMethod(); a.dev = a.dev || deviceId(); S.active = null;
     if (durMs(a) < MIN_KEEP_MS){ markRemoved(a.id); save(); renderAll(); toast(t("discardedShort")); return; }   // menos de 1 min: no se guarda
     S.records.push(a);
     const gone = purgeShortFirsts();
@@ -1577,11 +1692,11 @@ function renderClock(){
   $("restBtn").className = "rbtn" + (inRest ? " on restOn" : "");
   $("heroAct").innerHTML = a ? `<b>${esc(actLabel(a.activity))}</b>${a.client ? esc(a.client) : ""}` : "";
   if (a){
-    $("since").textContent = `${t("since")} ${fmtTime(new Date(a.start))}` + (a.ref ? ` · ${a.ref}` : "");
+    $("since").textContent = `${t("since")} ${fmtTime(RS(a))}` + (a.ref ? ` · ${a.ref}` : "");
   } else {
     const last = S.records.slice().sort((x,y)=>new Date(y.end)-new Date(x.end))[0];
     const r = rem();
-    $("since").textContent = `${t("mySched")}: ${r.in} – ${r.out}` + (last ? ` · ${t("lastOut")}: ${fmtDate(new Date(last.end))} ${fmtTime(new Date(last.end))}` : "");
+    $("since").textContent = `${t("mySched")}: ${r.in} – ${r.out}` + (last ? ` · ${t("lastOut")}: ${fmtDate(RE(last))} ${fmtTime(RE(last))}` : "");
   }
   renderReminderWarn();                 // quitar/mostrar el aviso en cuanto cambia el estado
   renderDash();
@@ -1594,12 +1709,12 @@ let dashDay = null, dashWeek = 0;          // null = hoy; dashWeek = semanas hac
 const isTodayView = () => dashDay === null;
 function dayItems(day = new Date(), now = new Date()){
   const d0 = startOfDay(day), d1 = addDays(d0, 1);
-  const list = S.records.filter(r => { const a = new Date(r.start), b = new Date(r.end); return (a >= d0 && a < d1) || (b >= d0 && b < d1); });
-  if (S.active && (+d0 === +startOfDay(now) || new Date(S.active.start) >= d0 && new Date(S.active.start) < d1)) list.push(S.active);
+  const list = S.records.filter(r => { const a = RS(r), b = RE(r); return (a >= d0 && a < d1) || (b >= d0 && b < d1); });
+  if (S.active && (+d0 === +startOfDay(now) || RS(S.active) >= d0 && RS(S.active) < d1)) list.push(S.active);
   return list;
 }
 function firstRecordDate(){
-  const all = S.records.map(r => +new Date(r.start)); if (S.active) all.push(+new Date(S.active.start));
+  const all = S.records.map(r => +RS(r)); if (S.active) all.push(+RS(S.active));
   return all.length ? new Date(Math.min(...all)) : new Date();
 }
 const hm = str => { const [h,m] = String(str||"0:0").split(":").map(Number); return (h||0)*60 + (m||0); };
@@ -1611,18 +1726,18 @@ function drawDayBar(barEl, scaleEl, items, d0, now = new Date(), focus = null){
   const at = min => new Date(d0.getTime() + min*60000);
   let from = at(hm(sch.in)), to = at(hm(sch.out));
   if (!(to > from)) to = new Date(from.getTime() + 9*3600000);
-  if (items.some(r => new Date(r.start) < d0)){            // turno que empezó el día anterior: solo el rango trabajado
-    from = new Date(Math.min(...items.map(r => +new Date(r.start))));
-    to = new Date(Math.max(...items.map(r => +(r.end ? new Date(r.end) : now)))); }
-  items.forEach(r => { const s = new Date(r.start), e = r.end ? new Date(r.end) : now;
+  if (items.some(r => RS(r) < d0)){            // turno que empezó el día anterior: solo el rango trabajado
+    from = new Date(Math.min(...items.map(r => +RS(r))));
+    to = new Date(Math.max(...items.map(r => +RE(r, now)))); }
+  items.forEach(r => { const s = RS(r), e = RE(r, now);
     if (s < from) from = s; if (e > to) to = e; });
   from = new Date(Math.floor(from/3600000)*3600000); to = new Date(Math.max(Math.ceil(to/3600000)*3600000, +from + 4*3600000));
   const span = to - from || 1, pct = x => Math.max(0, Math.min(100, (x - from) / span * 100));
   let bars = "";
-  items.forEach(r => { const s = new Date(r.start), e = r.end ? new Date(r.end) : now;
+  items.forEach(r => { const s = RS(r), e = RE(r, now);
     const dim = focus && r.id !== focus.id ? " dim" : "";
     bars += `<i class="work${dim}" style="left:${pct(s)}%;width:${pct(e)-pct(s)}%"></i>`;
-    (r.breaks||[]).forEach(b => { const bs = new Date(b.start), be = b.end ? new Date(b.end) : now;
+    (r.breaks||[]).forEach(b => { const bs = RB(r, b.start), be = RB(r, b.end || now);
       bars += `<i class="${b.type==="meal" ? "meal" : "rest"}${dim}" style="left:${pct(bs)}%;width:${Math.max(.6, pct(be)-pct(bs))}%"></i>`; }); });
   barEl.innerHTML = bars;
   const mid = new Date(Math.round(((+from) + (+to)) / 2 / 3600000) * 3600000);
@@ -1632,10 +1747,10 @@ function renderDash(now = new Date()){
   const today0 = startOfDay(now), day = dashDay ? new Date(dashDay) : now, d0 = startOfDay(day);
   const items = dayItems(day, now), viewToday = +d0 === +today0;
   drawDayBar($("dayBar"), $("dayScale"), items, d0, now);
-  const first = items.slice().sort((x,y) => new Date(x.start) - new Date(y.start))[0];
+  const first = items.slice().sort((x,y) => RS(x) - RS(y))[0];
   const open = items.some(r => !r.end);
-  const lastEnd = items.filter(r => r.end).map(r => new Date(r.end)).sort((x,y) => y - x)[0];
-  $("dayRange").textContent = first ? `${fmtTime(new Date(first.start))} → ${open ? t("now") : fmtTime(lastEnd)}` : (viewToday ? "" : t("noRecs"));
+  const lastEnd = items.filter(r => r.end).map(r => RE(r)).sort((x,y) => y - x)[0];
+  $("dayRange").textContent = first ? `${fmtTime(RS(first))} → ${open ? t("now") : fmtTime(lastEnd)}` : (viewToday ? "" : t("noRecs"));
   const hn = holidayName(d0);
   $("dayTitle").textContent = (viewToday ? t("worked") : `${t("wd")[d0.getDay()]} ${pad(d0.getDate())}/${pad(d0.getMonth()+1)}`) + (hn ? ` · ${hn}` : "") + (!items.length && markOf(d0) ? ` · ${t(markOf(d0) === "office" ? "officeDay" : "vacationDay")}` : "");
   $("dayBack").hidden = viewToday;
@@ -1669,8 +1784,8 @@ let calMonth = null, calSel = null, calPicking = false;
 const calPick = new Set();                       // días elegidos en el modo "Seleccionar días"
 function dayActs(d){
   const d0 = startOfDay(d), d1 = addDays(d0, 1), m = {};
-  const list = S.records.filter(r => { const a = new Date(r.start); return a >= d0 && a < d1; });
-  if (S.active && new Date(S.active.start) >= d0 && new Date(S.active.start) < d1) list.push(S.active);
+  const list = S.records.filter(r => { const a = RS(r); return a >= d0 && a < d1; });
+  if (S.active && RS(S.active) >= d0 && RS(S.active) < d1) list.push(S.active);
   list.forEach(r => { m[r.activity] = (m[r.activity] || 0) + workedMs(r); });
   return { list, acts: Object.entries(m).sort((a,b) => b[1] - a[1]) };
 }
@@ -1745,15 +1860,15 @@ function renderCalDay(){
   const mk = markOf(d);
   if (!list.length) h += `<p class="note" style="margin:6px 0 0">${mk ? `<b style="color:${MARK_COLOR[mk]}">${t(mk === "office" ? "officeDay" : "vacationDay")}</b>` : hn ? t("holNoWork") : t("noRecs")}</p>`;
   if (canMark(d)) h += markButtons([isoDay(d)], mk);
-  list.sort((a,b) => new Date(a.start) - new Date(b.start)).forEach(r => {
-    const s = new Date(r.start), e = r.end ? new Date(r.end) : null;
-    h += `<button class="cdRec" data-id="${esc(r.id)}"><span class="sw" style="background:${actColor(r.activity)}"></span><span class="tx"><b>${esc(actLabel(r.activity))}</b><small>${fmtTime(s)} – ${e ? fmtTime(e) : t("now")}${r.client ? " · " + esc(r.client) : ""}</small></span><b>${fmtDur(workedMs(r))}</b></button>`;
+  list.sort((a,b) => RS(a) - RS(b)).forEach(r => {
+    const s = RS(r), e = r.end ? RE(r) : null;
+    h += `<button class="cdRec" data-id="${esc(r.id)}"><span class="sw" style="background:${actColor(r.activity)}"></span><span class="tx"><b>${esc(actLabel(r.activity))}</b><small>${fmtTime(s)} – ${e ? fmtTime(e) : t("now")}${zoneOf(r) ? " · " + esc(zoneOf(r).short) : ""}${r.client ? " · " + esc(r.client) : ""}${clockText(r) ? " · ⚠︎" : ""}</small></span><b>${fmtDur(workedMs(r))}</b></button>`;
   });
   // Barra del día (como en el detalle del registro), debajo de la lista
   if (list.length){
     let meal = 0, rest = 0; list.forEach(r => { const pp = breakParts(r); meal += pp.meal; rest += pp.rest; });
     h += `<div class="dash ebar" style="margin-top:12px">
-      <div class="dashHead"><span>${t("wd")[d.getDay()]} ${fmtDate(d)}</span><span>${fmtTime(new Date(list[0].start))} → ${list.some(r => !r.end) ? t("now") : fmtTime(new Date(Math.max(...list.map(r => +new Date(r.end)))))}</span></div>
+      <div class="dashHead"><span>${t("wd")[d.getDay()]} ${fmtDate(d)}</span><span>${fmtTime(RS(list[0]))} → ${list.some(r => !r.end) ? t("now") : fmtTime(new Date(Math.max(...list.map(r => +RE(r)))))}</span></div>
       <div class="daybar" id="cDayBar"></div><div class="dayScale" id="cDayScale"></div>
       <div class="legend"><span><i class="lg work"></i>${t("legWork")} <b>${fmtDur(tot)}</b></span><span><i class="lg meal"></i>${t("meal")} <b>${fmtDur(meal)}</b></span><span><i class="lg rest"></i>${t("rest")} <b>${fmtDur(rest)}</b></span></div></div>`;
   }
@@ -1819,10 +1934,10 @@ function tick(){
    Qué grupos están abiertos se recuerda mientras la app está abierta. */
 const openGroups = new Set(), seenGroups = new Set();
 function recHTML(r){
-  const s = new Date(r.start), e = new Date(r.end), bp = breakParts(r);
+  const s = RS(r), e = RE(r), bp = breakParts(r);
   return `<div class="rec" data-id="${r.id}">
       <div class="d">
-        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(actLabel(r.activity))}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}</div>
+        <div class="t">${t("wd")[s.getDay()]} ${fmtDate(s)} <span class="tag">${esc(actLabel(r.activity))}</span>${r.manual?`<span class="tag man">${t("manual")}</span>`:""}${r.imported?`<span class="tag man">${t("importedTag")}</span>`:""}${zoneOf(r)?`<span class="tag">${esc(zoneOf(r).short)}</span>`:""}${clockText(r)?`<span class="tag man">⚠︎ ${t("clockTag")}</span>`:""}</div>
         <div class="m">${fmtTime(s)} – ${fmtTime(e)}${mins(bp.meal)?` · ${t("meal").toLowerCase()} ${mins(bp.meal)} min`:""}${mins(bp.rest)?` · ${t("rest").toLowerCase()} ${mins(bp.rest)} min`:""}${r.client?" · "+esc(r.client):""}${r.ref?" · "+esc(r.ref):""}</div>
       </div>
       <div class="h">${fmtDur(workedMs(r))}</div></div>`;
@@ -1831,7 +1946,7 @@ const sumH = rs => fmtDur(rs.reduce((a,x)=>a+workedMs(x),0));
 function isOpen(key, def){ if (!seenGroups.has(key)){ seenGroups.add(key); if (def) openGroups.add(key); } return openGroups.has(key); }
 function weeksHTML(recs, curWeekKey){
   const byW = new Map();
-  recs.forEach(r => { const w = startOfWeek(new Date(r.start)).getTime(); (byW.get(w) || byW.set(w,[]).get(w)).push(r); });
+  recs.forEach(r => { const w = startOfWeek(RS(r)).getTime(); (byW.get(w) || byW.set(w,[]).get(w)).push(r); });
   return [...byW.entries()].sort((a,b)=>b[0]-a[0]).map(([w, rs]) => {
     const key = "w" + w;
     return `<details class="grp wk" data-key="${key}" ${isOpen(key, w===curWeekKey)?"open":""}>
@@ -1845,7 +1960,7 @@ function renderRecords(){
   const now = new Date(), curWeek = startOfWeek(now).getTime(), curMonth = isoDay(addDays(new Date(curWeek), 3)).slice(0,7);
   const byM = new Map();
   const cwMonth = d => isoDay(addDays(startOfWeek(d), 3)).slice(0,7);      // mes del jueves de esa CW
-  list.forEach(r => { const m = cwMonth(new Date(r.start)); (byM.get(m) || byM.set(m,[]).get(m)).push(r); });
+  list.forEach(r => { const m = cwMonth(RS(r)); (byM.get(m) || byM.set(m,[]).get(m)).push(r); });
   const fmtMonth = m => { const [y,mo] = m.split("-").map(Number);
     const txt = new Intl.DateTimeFormat(S.settings.lang==="en"?"en":"es", {month:"long", year:"numeric"}).format(new Date(y, mo-1, 1));
     return (txt.charAt(0).toUpperCase() + txt.slice(1)).replace(" de ", " "); };
@@ -1945,12 +2060,12 @@ function fillActivities(sel){
   if (keep && CFG.activities.includes(keep)) sel.value = keep;
 }
 function renderEditBar(r, now = new Date()){
-  const s = new Date(r.start), d0 = startOfDay(s);
-  const others = S.records.filter(x => x.id !== r.id && +startOfDay(new Date(x.start)) === +d0);
-  if (S.active && S.active.id !== r.id && +startOfDay(new Date(S.active.start)) === +d0) others.push(S.active);
+  const s = RS(r), d0 = startOfDay(s);
+  const others = S.records.filter(x => x.id !== r.id && +startOfDay(RS(x)) === +d0);
+  if (S.active && S.active.id !== r.id && +startOfDay(RS(S.active)) === +d0) others.push(S.active);
   drawDayBar($("eDayBar"), $("eDayScale"), [...others, r], d0, now, others.length ? r : null);
   $("eBarTitle").textContent = `${t("wd")[s.getDay()]} ${fmtDate(s)}`;
-  $("eBarRange").textContent = `${fmtTime(s)} → ${r.end ? fmtTime(new Date(r.end)) : t("now")}`;
+  $("eBarRange").textContent = `${fmtTime(s)} → ${r.end ? fmtTime(RE(r)) : t("now")}`;
   const p = breakParts(r, now);
   $("eLgWork").textContent = fmtDur(workedMs(r, now)); $("eLgMeal").textContent = fmtDur(p.meal); $("eLgRest").textContent = fmtDur(p.rest);
 }
@@ -1960,13 +2075,19 @@ function openEdit(id){
   else { mode="edit"; r=S.records.find(x=>x.id===id); if(!r) return; }
   editing = {mode, r};
   $("editTitle").textContent = mode==="active" ? t("activeTitle") : t("viewTitle");
-  const s = new Date(r.start);
+  const s = RS(r);
   $("eDate").value = isoDay(s); $("eIn").value = fmtTime(s);
   $("eOutWrap").style.visibility = mode==="active" ? "hidden" : "visible";
-  $("eOut").value = r.end ? fmtTime(new Date(r.end)) : "";
+  $("eOut").value = r.end ? fmtTime(RE(r)) : "";
   const bp = breakParts(r);
   $("eMeal").value = mins(bp.meal); $("eRest").value = mins(bp.rest);
   renderEditBar(r);
+  { const z = zoneOf(r), en = S.settings.lang === "en", ck = clockText(r, en), parts = [];
+    if (z) parts.push(`${t("zoneLbl")}: <b>${esc(z.label)}</b> · ${t("homeLbl")} (${esc(tzCity(HOME_TZ()))}): ${homeTime(r.start)}${r.end ? " – " + homeTime(r.end) : ""}`);
+    if (ck) parts.push(`<b style="color:#dc2626">⚠︎ ${esc(ck)}</b>`);
+    else if (r.skIn != null) parts.push(t("clockOk"));
+    else if (r.tz) parts.push(t("clockNo"));
+    $("eTimeInfo").innerHTML = parts.join("<br>"); $("eTimeInfo").hidden = !parts.length; }
   $("eActivity").value = r.activity; $("eClient").value = r.client||""; $("eRef").value = r.ref||""; $("eNotes").value = r.notes||"";
   // Los registros guardados son SOLO DE LECTURA. En el turno en curso solo se cambian
   // actividad, cliente, orden y notas (la hora de entrada ya quedó registrada).
@@ -1986,8 +2107,8 @@ function openEdit(id){
 async function deleteShort(){
   const r = editing && editing.mode === "edit" ? editing.r : null;
   if (!canDelete(r)) return;
-  const d = new Date(r.start);
-  const desc = `${t("wd")[d.getDay()]} ${fmtDate(d)} · ${fmtTime(d)} – ${fmtTime(new Date(r.end))} (${fmtDur(workedMs(r))} h)`;
+  const d = RS(r);
+  const desc = `${t("wd")[d.getDay()]} ${fmtDate(d)} · ${fmtTime(d)} – ${fmtTime(RE(r))} (${fmtDur(workedMs(r))} h)`;
   if (!(await uiConfirm(t("delConfirm1").replace("{r}", desc)))) return;
   if (!(await uiConfirm(t("delConfirm2").replace("{r}", desc)))) return;
   if (!(await guard())) return;
@@ -2054,7 +2175,7 @@ const closeEdit = () => { $("editModal").classList.remove("on"); editing = null;
 function renderWeekOptions(){
   const sel = $("rWeek"), keep = sel.value;
   const weeks = new Set([startOfWeek(new Date()).getTime()]);
-  S.records.forEach(r => weeks.add(startOfWeek(new Date(r.start)).getTime()));
+  S.records.forEach(r => weeks.add(startOfWeek(RS(r)).getTime()));
   sel.innerHTML = [...weeks].sort((a,b)=>b-a).map(w => { const d = new Date(w);
     const sh = x => fmtDate(x).slice(0,5);
     return `<option value="${w}">${cwLabel(d)} · ${sh(d)} – ${sh(addDays(d,6))}</option>`; }).join("");
@@ -2063,16 +2184,16 @@ function renderWeekOptions(){
 function reportData(){
   const w = Number($("rWeek").value); if (!w) return null;
   const from = new Date(w), until = addDays(from, 7);
-  const recs = S.records.filter(r => { const s=new Date(r.start); return s>=from && s<until; })
+  const recs = S.records.filter(r => { const s=RS(r); return s>=from && s<until; })
                         .sort((a,b)=>new Date(a.start)-new Date(b.start));
   const total = recs.reduce((a,r)=>a+workedMs(r),0);
-  const days = new Set(recs.map(r=>isoDay(new Date(r.start)))).size;
+  const days = new Set(recs.map(r=>isoDay(RS(r)))).size;
   // Meta de la semana (menos feriados) y tiempo extra (lo trabajado en feriado + lo que pase de la meta)
   const ws = weekStats(from);
-  const hols = []; for (let k = 0; k < 7; k++){ const d = addDays(from, k), h = holidayName(d); if (h) hols.push({d, name:h, worked: recs.some(r => isoDay(new Date(r.start)) === isoDay(d))}); }
+  const hols = []; for (let k = 0; k < 7; k++){ const d = addDays(from, k), h = holidayName(d); if (h) hols.push({d, name:h, worked: recs.some(r => isoDay(RS(r)) === isoDay(d))}); }
   const office = [], vacation = [];
   for (let k = 0; k < 7; k++){ const d = addDays(from, k), mk = markOf(d);
-    if (mk && !recs.some(r => isoDay(new Date(r.start)) === isoDay(d))) (mk === "office" ? office : vacation).push(d); }
+    if (mk && !recs.some(r => isoDay(RS(r)) === isoDay(d))) (mk === "office" ? office : vacation).push(d); }
   return {from, to:addDays(from,6), cw:cwLabel(from), recs, total, days, extra: ws.over, goal: ws.goal, holMs: ws.holMs, hols, office, vacation};
 }
 function renderReport(){
@@ -2197,7 +2318,7 @@ async function exportPdf(){
   const head = [["#", en?"Date":"Fecha", en?"Day":"Día", t("activity"), en?"Client / Site":"Cliente / Sitio",
                  t("in"), t("out"), t("meal"), t("pdfRest"), t("pdfHours"), en ? "Verified" : "Verificación", t("notes")]];
   // Filas: registros + feriados sin registro ("Feriado"); lo trabajado en feriado se marca como tiempo extra
-  const rows = R.recs.map(r => ({kind: holidayName(new Date(r.start)) ? "holwork" : "rec", r, d: new Date(r.start)}));
+  const rows = R.recs.map(r => ({kind: holidayName(RS(r)) ? "holwork" : "rec", r, d: RS(r)}));
   R.hols.filter(h => !h.worked).forEach(h => rows.push({kind:"hol", d:h.d, name:h.name}));
   R.office.forEach(d => { if (!holidayName(d)) rows.push({kind:"office", d}); });
   R.vacation.forEach(d => { if (!holidayName(d)) rows.push({kind:"vacation", d}); });
@@ -2207,11 +2328,14 @@ async function exportPdf(){
     if (row.kind === "hol") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"HOLIDAY":"FERIADO"), row.name, "", "", "", "", "—", "", ""];
     if (row.kind === "vacation") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"VACATION":"VACACIONES"), "", "", "", "", "", "—", "", ""];
     if (row.kind === "office") return ["", ymd(row.d), t("wd")[row.d.getDay()], (en?"OFFICE":"OFICINA"), (en?"On site at the office":"Presencial en la oficina"), "", "", "", "", "—", "", ""];
-    const r = row.r, s=new Date(r.start), e=new Date(r.end);
+    const r = row.r, s=RS(r), e=RE(r);
     return [pad(++rowNo), ymd(s), t("wd")[s.getDay()], actLabel(r.activity) + (r.manual?" *":"") + (r.imported?" †":""),
-      [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s), fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":""),
-      fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), verifText(r, en),
-      (row.kind === "holwork" ? (en ? `Holiday (${holidayName(s)}): overtime` : `Feriado (${holidayName(s)}): tiempo extra`) + (r.notes ? " · " : "") : "") + (r.notes||"")]; });
+      [r.client, r.ref].filter(Boolean).join(" · "), fmtTime(s) + (zoneOf(r) ? `\n(${homeTime(r.start)})` : ""),
+      fmtTime(e) + (isoDay(e)!==isoDay(s)?" +1":"") + (zoneOf(r) ? `\n(${homeTime(r.end)})` : ""),
+      fmtDur(breakParts(r).meal), fmtDur(breakParts(r).rest), fmtDur(workedMs(r)), verifText(r, en) + (clockText(r) ? "\n" + clockShort(r, en) : ""),
+      [row.kind === "holwork" ? (en ? `Holiday (${holidayName(s)}): overtime` : `Feriado (${holidayName(s)}): tiempo extra`) : "",
+       zoneOf(r) ? zoneOf(r).note : "",
+       r.notes || ""].filter(Boolean).join(" · ")]; });
   const colX = {};                                     // posición real de cada columna (para alinear totales)
   doc.autoTable({ startY: y+2, head, body, theme:"plain", margin:{left:M, right:M},
     styles:{font:"helvetica", fontSize:8.5, cellPadding:{top:1.6,bottom:1.6,left:1.2,right:1.2}, textColor:[17,17,17], valign:"top"},
@@ -2224,6 +2348,7 @@ async function exportPdf(){
         if (k === "hol"){ d.cell.styles.fillColor = [254,242,242]; d.cell.styles.textColor = [185,28,28]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "vacation"){ d.cell.styles.fillColor = [254,249,195]; d.cell.styles.textColor = [133,77,14]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
         if (k === "office"){ d.cell.styles.fillColor = [253,242,248]; d.cell.styles.textColor = [157,23,77]; if (d.column.index===3) d.cell.styles.fontStyle = "bold"; }
+        if (d.column.index === 10 && (k === "rec" || k === "holwork") && clockText(rows[d.row.index].r)){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; }
         if (d.column.index === 10 && d.cell.raw === "—" && k !== "hol" && k !== "vacation" && k !== "office"){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; }
         if (k === "holwork" && [9,11].includes(d.column.index)){ d.cell.styles.textColor = [185,28,28]; d.cell.styles.fontStyle = "bold"; } } },
     didDrawCell: d => {
@@ -2270,6 +2395,13 @@ async function exportPdf(){
   if (nImp){ y += 5;
     doc.text(en ? `† Imported from a backup file (not recorded on this device): ${nImp}.`
                 : `† Importado desde un archivo de respaldo (no se registró en este dispositivo): ${nImp}.`, M, y); }
+  { const nZ = R.recs.filter(r => zoneOf(r)).length, nCk = R.recs.filter(r => clockText(r)).length, nOk = R.recs.filter(r => clockChecked(r) && !clockText(r)).length;
+    const lines = [];
+    if (nZ) lines.push(en ? `Clock-in and clock-out in the local time where each record was made; ${nZ} record${nZ>1?"s":""} outside the office time zone (${tzCity(HOME_TZ())}) show their zone in Notes and the office time in parentheses.`
+                          : `Entrada y salida en la hora local del lugar de cada registro; ${nZ} registro${nZ>1?"s":""} fuera de la zona horaria de la oficina (${tzCity(HOME_TZ())}) indican su zona en Notas y, entre paréntesis, la hora de la oficina.`);
+    lines.push(en ? `Phone clock checked against internet time: ${nOk} of ${R.recs.length} records OK` + (nCk ? `; ${nCk} with altered time (in red in Verified).` : ".")
+                  : `Hora del teléfono comparada con la hora de internet: ${nOk} de ${R.recs.length} registros correctos` + (nCk ? `; ${nCk} con la hora alterada (en rojo en Verificación).` : "."));
+    doc.splitTextToSize(lines.join(" "), R_ - M).forEach(l => { y += 4.5; doc.text(l, M, y); }); y += 0.5; }
   if (R.recs.some(r=>r.manual)){ y += 5;
     doc.text(en ? "* Manually entered or corrected record." : "* Registro capturado o corregido manualmente.", M, y); }
 
@@ -2368,10 +2500,11 @@ async function shareFile(blob, name, type){
 function exportCsv(){
   const R = reportData(); if (!R || !R.recs.length) return toast(t("noData"));
   const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
-  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Importado","Verificado","Dispositivo","Notas"]];
-  R.recs.forEach(r => { const s=new Date(r.start), e=new Date(r.end), w=workedMs(r);
+  const rows = [["Empleado","ID","Fecha","Actividad","Cliente","Orden","Entrada","Salida","Comida_min","Descanso_min","Horas","Horas_dec","Manual","Importado","Verificado","Dispositivo","Zona_horaria","Hora_oficina","Reloj","Notas"]];
+  R.recs.forEach(r => { const s=RS(r), e=RE(r), w=workedMs(r);
     rows.push([S.settings.name,S.settings.userId,fmtDate(s),actLabel(r.activity),r.client,r.ref,fmtTime(s),fmtTime(e),mins(breakParts(r).meal),mins(breakParts(r).rest),
-      fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.imported?"Sí":"",(r.bioIn&&r.bioOut)?"Sí":"",r.dev||"",r.notes]); });
+      fmtDur(w),hoursDec(w),r.manual?"Sí":"",r.imported?"Sí":"",(r.bioIn&&r.bioOut)?"Sí":"",r.dev||"",
+      zoneOf(r) ? zoneOf(r).label : (r.tz||""), zoneOf(r) ? `${homeTime(r.start)}-${homeTime(r.end)}` : "", clockText(r) || (clockChecked(r) ? "OK" : "Sin verificar"), r.notes]); });
   const csv = "﻿" + rows.map(r=>r.map(q).join(",")).join("\r\n");
   shareFile(new Blob([csv],{type:"text/csv"}), reportName(R)+".csv", "text/csv");
 }
@@ -2577,7 +2710,7 @@ function renderClients(){
   const set = [...new Set(S.records.map(r=>r.client).filter(Boolean))].slice(-30);
   $("clientList").innerHTML = set.map(c=>`<option value="${esc(c)}">`).join("");
 }
-function renderAll(){ applyTexts(); fillActivities($("fActivity")); fillActivities($("eActivity")); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); if ($("sList")) renderSettingsList(); renderCompany();
+function renderAll(){ applyTexts(); fillActivities($("fActivity")); fillActivities($("eActivity")); if (typeof renderSecurity==="function" && $("bioState")) renderSecurity(); renderHeader(); renderClock(); renderRecords(); renderReport(); renderFooter(); renderClients(); renderProtect(); renderReminderWarn(); renderClockWarn(); if ($("sList")) renderSettingsList(); renderCompany();
   if ($("tab-calendar").classList.contains("on")) renderCalendar(); }
 /* Ajustes: lista ↔ pantalla de un grupo */
 function showSettingsPage(k){
@@ -2639,6 +2772,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b
 addEventListener("error", e => { try{ toast(`${t("errGeneric")}: ${e.message}`); }catch(_){} });
 addEventListener("unhandledrejection", e => { try{ toast(`${t("errGeneric")}: ${(e.reason && e.reason.message) || e.reason}`); }catch(_){} });
 companyFromLink();
+checkClock();
 let purgedAtStart = 0; try{ purgedAtStart = purgeShortFirsts().length; }catch(e){ console.error(e); }
 try{ applyColor(); bindSettings(); }catch(e){ console.error(e); toast(`${t("errGeneric")}: ${e.message}`); }
 try{ renderReport(); renderAll(); }catch(e){ console.error(e); toast(`${t("errGeneric")}: ${e.message}`); }
@@ -2750,7 +2884,7 @@ renderOffline();
 let updTimer = null;
 const scheduleUpdCheck = () => { clearTimeout(updTimer); updTimer = setTimeout(() => checkUpdates(true), 5000); };
 scheduleUpdCheck();
-document.addEventListener("visibilitychange", () => { if (!document.hidden){ renderAll(); scheduleUpdCheck(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ renderAll(); scheduleUpdCheck(); checkClock(); } });
 window.addEventListener("pageshow", e => { if (e.persisted) scheduleUpdCheck(); });
 </script>
 </body>

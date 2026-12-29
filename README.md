@@ -9,6 +9,8 @@ App web estática (GitHub Pages) para registrar el tiempo trabajado fuera de la 
   - `adminCode`: huella PBKDF2 del código de administrador (desbloquea nombre e ID y restablece Face ID / huella). Para cambiar el código abre `hash.html` en el sitio, genera un código nuevo y pega el bloque aquí.
   - `requireBiometric`: `true` para exigir Face ID / huella al registrar.
   - `company`: razón social, RFC y registro patronal **cifrados**. Se generan con `empresa.html`, que también da el código de empresa y el enlace para los empleados.
+  - `homeTimeZone` (opcional): zona horaria de la oficina, p. ej. `"America/Mexico_City"` (es la de por defecto). Los registros hechos en otra zona muestran en el PDF su zona y, entre paréntesis, la hora de la oficina.
+  - `clockToleranceMin` (opcional, por defecto 5): minutos de diferencia permitidos entre la hora del teléfono y la hora de internet antes de marcar un registro como «hora alterada».
   - `mexicoHolidays`: `true` para que la app calcule sola los feriados de México (LFT art. 74).
   - `holidays`: feriados adicionales, p. ej. `{ date: "2027-06-06", name: "Jornada electoral federal" }`.
   - `removeHolidays`: fechas calculadas que no se deben contar, p. ej. `["2027-05-01"]`.
