@@ -690,8 +690,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.38.4";
+const APP_VERSION = "1.38.5";
 const RELEASE_NOTES = {
+  "1.38.5": {date:"2026-12-29", es:"En los días feriados la app ya no muestra los avisos para registrar entrada o salida, y los recordatorios del calendario que se agreguen desde ahora omiten los feriados (igual que los días de vacaciones).",
+            en:"On holidays the app no longer shows the clock-in or clock-out reminders, and calendar reminders added from now on skip holidays (just like vacation days)."},
   "1.38.4": {date:"2026-12-28", es:"Los recordatorios se movieron de Ajustes a la pestaña Calendario: abajo del calendario está la sección “Recordatorios” con el horario, los días, las fechas, agregar o borrar alarmas del calendario del teléfono y los avisos en la app. Corrección: los cambios en los días de recordatorio (y otros ajustes de recordatorios) a veces no se guardaban.",
             en:"Reminders moved from Settings to the Calendar tab: below the calendar there’s a “Reminders” section with the schedule, days, dates, adding or deleting phone calendar alarms and in-app notices. Fix: changes to reminder days (and other reminder settings) sometimes weren’t saved."},
   "1.38.3": {date:"2026-12-28", es:"Corrección de los recordatorios del calendario: el archivo ahora cumple el estándar iCalendar (líneas de 75 caracteres), cada vez usa identificadores nuevos (el iPhone podía ignorar eventos con el mismo identificador de unos ya borrados) y la primera alarma nunca cae en un día de vacaciones.",
@@ -1103,7 +1105,10 @@ function renderNoEndNote(){
    - las líneas se doblan a 75 caracteres como pide el estándar iCalendar (RFC 5545). */
 function icsFile(fromIso, toIso){
   const r = rem(), byday = r.days.map(d=>ICS_DAYS[d]).join(",");
+  // Días sin alarma: vacaciones marcadas y feriados (del año de inicio hasta el fin del rango, o 2 años)
   const vac = new Set(Object.entries(dayMarks()).filter(([,v]) => v === "vacation").map(([k]) => k));
+  const y0 = +fromIso.slice(0,4), y1 = toIso ? +toIso.slice(0,4) : y0 + 2;
+  for (let y = y0; y <= y1; y++) Object.keys(holidaysOf(y)).forEach(k => vac.add(k));
   let first = firstReminderDay(fromIso, r.days);
   for (let i = 0; i < 400 && vac.has(isoDay(first)); i++){ first = addDays(first, 1); while (!r.days.includes(first.getDay())) first = addDays(first, 1); }
   // UNTIL en hora local "flotante" (igual que DTSTART): la serie termina el último día a las 23:59:59
@@ -1158,7 +1163,7 @@ function addRemindersToCalendar(){
 function renderReminderWarn(){
   const r = rem(), now = new Date(), el = $("remWarn");
   if (!r.inApp || !r.days.includes(now.getDay())) { el.innerHTML = ""; return; }
-  if (markOf(now) === "vacation") { el.innerHTML = ""; return; }     // de vacaciones: no se pide registrar entrada ni salida
+  if (markOf(now) === "vacation" || holidayName(now)) { el.innerHTML = ""; return; }   // vacaciones o feriado: no se pide registrar entrada ni salida
   const at = hhmm => { const [h,m] = hhmm.split(":").map(Number); const d = new Date(now); d.setHours(h,m,0,0); return d; };
   const today = isoDay(now);
   const checkedToday = S.records.some(x => isoDay(new Date(x.start))===today) || (S.active && isoDay(new Date(S.active.start))===today);
