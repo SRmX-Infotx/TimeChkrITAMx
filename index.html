@@ -59,7 +59,7 @@ main{max-width:720px;margin:0 auto;padding:calc(var(--headh, 60px) + 16px) 16px 
 
 .tab{display:none}.tab.on{display:block}
 #tab-clock.on{display:flex;flex-direction:column}
-#tab-clock.offMode #startFields{order:1}#tab-clock.offMode .actions{order:2;margin-bottom:14px}#tab-clock.offMode .dash{order:3}   /* fuera de turno: primero los campos y el botón */
+#tab-clock.offMode #startFields{order:1}#tab-clock.offMode .actions{order:2;padding:0;margin:0 0 12px}#tab-clock.offMode .bigbtn{margin-top:0;padding:14px;font-size:19px}#tab-clock.offMode #startFields{margin-bottom:10px}#tab-clock.offMode .dash{order:3}   /* fuera de turno: primero los campos y el botón */
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -708,8 +708,10 @@ async function loadLibs(){
   libSource = src.every(x=>x==="local") ? "local" : src.every(x=>x==="cdn") ? "cdn" : src.every(x=>x==="none") ? "none" : "mixed";
   if (typeof renderLibState === "function") renderLibState();
 }
-const APP_VERSION = "1.41.0";
+const APP_VERSION = "1.41.1";
 const RELEASE_NOTES = {
+  "1.41.1": {date:"2026-12-29", es:"Pantalla Tiempo: menos espacio alrededor del botón «Registrar entrada», para que la gráfica de la semana se vea completa.",
+    en:"Time screen: less space around the «Clock in» button so the week chart fits on screen."},
   "1.41.0": {date:"2026-12-29", es:"Viajes y hora real. Cada registro guarda la zona horaria donde se hizo y se muestra siempre con la hora local de ese lugar, aunque después se regrese a México (antes se mostraba con la zona actual del teléfono). Si la zona es distinta a la de la oficina, la app y el PDF indican la zona y la hora equivalente de la oficina. Además, al registrar entrada y salida se compara la hora del teléfono con la hora de internet: cambiar de país no cuenta, pero si la hora se cambió a mano el registro queda marcado en rojo en el PDF y la app muestra un aviso.",
     en:"Travel and real time. Each record keeps the time zone where it was made and always shows the local time of that place, even after returning to Mexico (before, it used the phone's current zone). If the zone differs from the office's, the app and the PDF show the zone and the matching office time. Clock-in and clock-out now also compare the phone's time with internet time: changing country doesn't count, but a manually changed time flags the record in red in the PDF and the app shows a warning."},
   "1.40.0": {date:"2026-12-29", es:"Datos que pide la ley para el registro de jornada: el PDF ahora incluye la empresa (razón social y RFC, y registro patronal si se configura), la CURP y el puesto del empleado. La razón social y el RFC van cifrados en config.js (no se leen en GitHub); cada empleado los carga una vez con el código o enlace que le manda RH (Ajustes → Empleado → Empresa). CURP y puesto se escriben en Ajustes → Empleado y quedan bloqueados después del primer registro. Si falta algún dato, la app avisa antes de exportar.",
