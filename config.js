@@ -17,7 +17,7 @@ window.APP_CONFIG = {
 
   // Datos de la empresa para el PDF (razón social, RFC y registro patronal), CIFRADOS.
   // Genera el bloque con empresa.html y pégalo aquí en lugar de "company: null,".
-  company: { salt: "2c777588d6eedb03e5bdef5703e0bc4e", iv: "16d9f6fc605152c65d8a155a", iterations: 310000, data: "V6eIf0vJ0RPPyTe5dBEnfYKS7rwjV7DvLEE/XbHQqRWmU+HLiN7Gw5HVPV561T9MtmgZLebY2qCFwwMHSr8b9MUwl7Lx4o6o56yIRQ==" },,
+  company: { salt: "2c777588d6eedb03e5bdef5703e0bc4e", iv: "16d9f6fc605152c65d8a155a", iterations: 310000, data: "V6eIf0vJ0RPPyTe5dBEnfYKS7rwjV7DvLEE/XbHQqRWmU+HLiN7Gw5HVPV561T9MtmgZLebY2qCFwwMHSr8b9MUwl7Lx4o6o56yIRQ==" },
 
   // Feriados de México (Ley Federal del Trabajo, art. 74): la app los calcula sola cada año.
   // Pon false si no quieres usarlos.
